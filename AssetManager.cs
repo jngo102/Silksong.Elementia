@@ -1,0 +1,147 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using HutongGames.PlayMaker.Actions;
+using Silksong.AssetHelper.ManagedAssets;
+using Silksong.FsmUtil;
+using TeamCherry.SharedUtils;
+using UnityEngine;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using Object = UnityEngine.Object;
+
+namespace Elementia;
+
+internal static class AssetManager
+{
+    private static (string, string)[] _assetList = [
+        ("Peak_04", "Water"),
+        ("Peak_04", "Crystal Drifter"),
+        
+        ("Dock_13", "HeatPlane"),
+        ("Dock_13", "Lava Box"),
+        ("Dock_13", "lava haze"),
+        ("Dock_13", "lava_set"),
+        ("localpoolprefabs_assets_areadocks", "Assets/Prefabs/Enemies/Projectiles/DF Bomb Rock.prefab"),
+        // ("localpoolprefabs_assets_areadocks", "Assets/Prefabs/Enemies/Projectiles/DF Lava Rock.prefab"),
+        
+        ("localpoolprefabs_assets_areadust", "Assets/Prefabs/Hornet Enemies/Chef Maggot Blob.prefab"),
+        ("Shadow_28", "Audio Swamp Water"),
+        ("Shadow_28", "Group/swamp_maggot_animated0000 (19)"),
+        ("Shadow_28", "Group/swamp_water_set (8)"),
+        
+        ("localpoolprefabs_assets_lifeblood", "Assets/Prefabs/Hornet Enemies/Lifeblood Projectile.prefab"),
+        
+        ("Abyss_07", "Abyss Tendrils (4)"),
+        ("Abyss_07", "Abyss Water Control"),
+        ("Abyss_07", "abyss_black-water"),
+        ("localpoolprefabs_assets_areaabyss", "Assets/Prefabs/Enemies/Abyss Attacks/Abyss Vomit Glob.prefab"),
+    ];
+
+    private static Dictionary<string, ManagedAsset<GameObject>> _managedAssets = new();
+    private static Dictionary<string, bool> _assetsLoaded = new();
+
+    internal static bool IsLoaded => _assetsLoaded.Count > 0 &&  _assetsLoaded.All(pair => pair.Value);
+    
+    internal static void Initialize()
+    {
+        foreach ((string containerName, string assetPath) in _assetList)
+        {
+            if (containerName.Contains("_assets_"))
+            {
+                Log.Debug($"Loading asset \"{assetPath}\" from bundle \"{containerName}\"");
+                var managedAsset = ManagedAsset<GameObject>.FromNonSceneAsset(assetPath, containerName);
+                string assetName = assetPath.Split('/').Last().Replace(".prefab", "");
+                _managedAssets[assetName] = managedAsset;
+                _assetsLoaded[assetName] = false;
+            }
+            else
+            {
+                Log.Debug($"Loading asset \"{assetPath}\" from scene \"{containerName}\"");
+                var managedAsset = ManagedAsset<GameObject>.FromSceneAsset(containerName, assetPath);
+                string assetName = assetPath.Split('/').Last().Replace(".prefab", "");
+                _managedAssets[assetName] = managedAsset;
+                _assetsLoaded[assetName] = false;
+            }
+        }
+    }
+
+    internal static IEnumerator Load()
+    {
+        foreach (var (assetName, managedAsset) in _managedAssets)
+        {
+            managedAsset.Load();
+            managedAsset.Handle.Completed += obj => OnLoadComplete(assetName, obj);
+        }
+        
+        yield return new WaitUntil(() =>
+        {
+            foreach ((string assetName, var managedAsset) in _managedAssets)
+            {
+                if (!managedAsset.IsLoaded)
+                {
+                    return false;
+                }
+                if (managedAsset.Handle.OperationException != null)
+                {
+                    Log.Error($"Failed to load \"{assetName}\":\t{managedAsset.Handle.OperationException}");
+                    return false;
+                }
+                Log.Debug($"Loaded asset \"{assetName}\"");
+            }
+            return true;
+        });
+    }
+
+    private static void OnLoadComplete(string assetName, AsyncOperationHandle<GameObject> loadedObject)
+    {
+        Log.Debug("Loaded asset " + assetName);
+        var gameObject = loadedObject.Result;
+        switch (assetName)
+        {
+            // case "Crystal Drifter":
+            //     gameObject.AddComponent<CrystalDrifter>();
+            //     break;
+            case "DF Bomb Rock":
+            case "Lava Box":
+                Log.Info("Destroying DamageEnemies Components");
+                foreach (var damageEnemies in gameObject.GetComponentsInChildren<DamageEnemies>(true))
+                {
+                    damageEnemies.enabled = false;
+                }
+                break;
+            case "Surface Water Region (3)":
+                var maggotRegion =  gameObject.GetComponentInChildren<MaggotRegion>();
+                maggotRegion.overrideActive = new OverrideBool {
+                    IsEnabled = true,
+                    Value = true,
+                };
+                break;
+        }
+        
+        _assetsLoaded[assetName] = true;
+    }
+
+    internal static Object Get(string assetName)
+    {
+        if (_managedAssets.TryGetValue(assetName, out var managedAsset))
+        {
+            var handle = managedAsset.Handle;
+            if (handle.OperationException != null)
+            {
+                throw handle.OperationException;
+            }
+        
+            return handle.Result;   
+        }
+        throw new NullReferenceException($"Asset \"{assetName}\" does not exist!");
+    }
+
+    internal static void Deinitialize()
+    {
+        foreach (var (_, managedAsset) in _managedAssets)
+        {
+            managedAsset.Unload();
+        }
+    }
+}
