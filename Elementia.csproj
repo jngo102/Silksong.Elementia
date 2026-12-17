@@ -73,10 +73,6 @@
     <AdditionalPluginFolderPath Include="$(SilksongPluginsFolder)" Condition="'$(SilksongPluginsFolder)' != '' And Exists('$(SilksongPluginsFolder)')" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Include=".forgejo\workflows\build-publish.yml" />
-  </ItemGroup>
-
   <Target
     Name="CopyMod"
     AfterTargets="PostBuildEvent"
