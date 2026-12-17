@@ -8,7 +8,7 @@ namespace = "JngoCreates"
 description = "Buffs Plasmidia to be slightly more difficult."
 
 # Replace this with a correct repo URL if the default is not accurate
-websiteUrl = "https://codeberg.org/JngoCreates/Elementia"
+websiteUrl = "https://git.gay/jngo/Elementia"
 containsNsfwContent = false
 
 
