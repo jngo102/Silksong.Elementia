@@ -65,6 +65,9 @@
     </PropertyGroup>
     <Exec Command="dotnet tool restore" />
     <Exec Command="dotnet tcli build --config-path &quot;$(ThunderstoreDir)/thunderstore.toml&quot; --package-name &quot;$(AssemblyTitle)&quot; --package-version $(ThunderstorePkgVersion)" StandardOutputImportance="High" StandardErrorImportance="High" />
+  </Target>
+  
+  <Target Name="LaunchGame" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Debug'">
     <Exec Command="steam -applaunch 1030300 --doorstop-enabled true --doorstop-target-assembly &quot;$(SilksongFolder)\BepInEx\core\BepInEx.Preloader.dll&quot;" />
   </Target>
 
