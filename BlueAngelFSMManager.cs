@@ -38,7 +38,7 @@ internal static class BlueAngelFSMManager
         }
         
         RemoveStuns(blueAngelGameObject);
-        UpdateBlueAngelControlFSM();
+        ModifyBlueAngelControlFSM();
 
         UpdateRapidShotFSMs();
     }
@@ -48,7 +48,7 @@ internal static class BlueAngelFSMManager
         Object.Destroy(blueAngelGameObject.LocateMyFSM("Stun Control"));
     }
 
-    private static void UpdateBlueAngelControlFSM()
+    private static void ModifyBlueAngelControlFSM()
     {
         // ControlFSM.AddMethod("Enter", () => AngelModeManager.ChangeMode(AngelMode.Magma));
         
@@ -87,7 +87,7 @@ internal static class BlueAngelFSMManager
         setElementalState.Position = new Rect(setTKState.Position.position + Vector2.left * 200, setTKState.Position.size);
         setElementalState.GetAction<SetStringValue>(0).stringValue = elementalEvent.Name;
 
-        setElementalState.AddTransition(FinishedEventName, setTelePosState.Name);
+        setElementalState.ChangeTransition(FinishedEventName, setTelePosState.Name);
         
         for (int phase = 1; phase <= 3; phase++)
         {
@@ -420,9 +420,9 @@ internal static class BlueAngelFSMManager
             foreach (var sendRandomEvent in choiceState.GetActionsOfType<SendRandomEventV4>())
             {
                 sendRandomEvent.events = sendRandomEvent.events.Append(changeModeEvent).ToArray();
-                sendRandomEvent.weights = sendRandomEvent.weights.Append(1).ToArray();
+                sendRandomEvent.weights = sendRandomEvent.weights.Append(2).ToArray();
                 sendRandomEvent.eventMax = sendRandomEvent.eventMax.Append(1).ToArray();
-                sendRandomEvent.missedMax = sendRandomEvent.missedMax.Append(4).ToArray();
+                sendRandomEvent.missedMax = sendRandomEvent.missedMax.Append(1).ToArray();
             }
         }
         

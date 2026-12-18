@@ -46,24 +46,29 @@ internal static class Patches
             var gameObject = GameObject.Find(name);
             if (!gameObject) continue;
 
-            AddAngelModeColorMofier(gameObject);
+            AddAngelModeColorModifier(gameObject);
         }
 
-        BlueAngelArenaModifier.ModifyArena();
+        BlueAngelArenaModifier.SetUpArena();
+    }
+    
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(HealthManager), nameof(HealthManager.Awake))]
+    private static void IncreasePlasmidiaHP(HealthManager __instance)
+    {
+        if (__instance.name != "Blue Angel") return;
+
+        __instance.hp = 2500;
     }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(PlayMakerFSM), nameof(PlayMakerFSM.Awake))]
     private static void ModifyPlasmidia(PlayMakerFSM __instance)
     {
-        if (__instance.name != "Blue Angel" || __instance.FsmName != "Control")
-        {
-            return;
-        }
+        if (__instance.name != "Blue Angel" || __instance.FsmName != "Control") return;
         
         var blueAngelObj = __instance.gameObject;
         GameManager.instance.StartCoroutine(BlueAngelFSMManager.ModifyFSMs(blueAngelObj));
-        BlueAngelStatsModifier.ModifyStats(blueAngelObj);
     }
 
     [HarmonyPrefix]
@@ -72,8 +77,23 @@ internal static class Patches
     {
         __instance.gameObject.AddComponent<AngelModeManager>();
     }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(PersonalObjectPool), nameof(PersonalObjectPool.Awake))]
+    private static void ModifyPoolObjects(PersonalObjectPool __instance)
+    {
+        if (__instance.name !=  "Blue Angel") return;
+        
+        foreach (var pool in __instance.startupPool)
+        {
+            if (ColoredNames.Contains(pool.prefab.name))
+            {
+                AddAngelModeColorModifier(pool.prefab);
+            }
+        }
+    }
     
-    private static void AddAngelModeColorMofier(GameObject gameObject)
+    private static void AddAngelModeColorModifier(GameObject gameObject)
     {
         if (gameObject.GetComponent<AngelModeColorModifier>()) return;
         gameObject.AddComponent<AngelModeColorModifier>();
@@ -85,7 +105,7 @@ internal static class Patches
     {
         if (ColoredNames.Contains(__instance.name.Replace("(Clone)", "")))
         {
-            AddAngelModeColorMofier(__instance.gameObject);
+            AddAngelModeColorModifier(__instance.gameObject);
         }
     }
 }

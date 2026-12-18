@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Linq;
 using UnityEngine;
@@ -22,7 +23,7 @@ internal class AngelModeColorModifier : MonoBehaviour
     private AngelModeManager _manager;
     
     private MaterialPropertyBlock? _materialPropertyBlock;
-    
+
     private IEnumerator Start()
     {
         yield return new WaitUntil(() =>
@@ -69,10 +70,21 @@ internal class AngelModeColorModifier : MonoBehaviour
         _renderer.SetPropertyBlock(_materialPropertyBlock);
     }
 
+    private void OnEnable()
+    {
+        UpdateColor();
+    }
+
     private void Update()
     {
-        if (!_renderer || _materialPropertyBlock == null) return;
-        if (!_manager.Lerping) return;
+        if (!_manager || !_manager.Lerping) return;
+        
+        UpdateColor();
+    }
+
+    private void UpdateColor()
+    {
+        if (!_manager || !_renderer || _materialPropertyBlock == null) return;
         
         _renderer.GetPropertyBlock(_materialPropertyBlock);
         _materialPropertyBlock.SetFloat(_brightnessID, _manager.CurrentBrightness);

@@ -2,9 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using HutongGames.PlayMaker.Actions;
+using GlobalSettings;
 using Silksong.AssetHelper.ManagedAssets;
-using Silksong.FsmUtil;
 using TeamCherry.SharedUtils;
 using UnityEngine;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -27,6 +26,7 @@ internal static class AssetManager
         
         ("localpoolprefabs_assets_areadust", "Assets/Prefabs/Hornet Enemies/Chef Maggot Blob.prefab"),
         ("Shadow_28", "Audio Swamp Water"),
+        ("Shadow_28", "Group/Surface Water Region (3)"),
         ("Shadow_28", "Group/swamp_maggot_animated0000 (19)"),
         ("Shadow_28", "Group/swamp_water_set (8)"),
         
@@ -116,6 +116,8 @@ internal static class AssetManager
                     IsEnabled = true,
                     Value = true,
                 };
+                maggotRegion.forceSwampColour = true;
+                maggotRegion.surfaceWater.Color = Effects.MossEffectsTintDust;
                 break;
         }
         
@@ -143,5 +145,6 @@ internal static class AssetManager
         {
             managedAsset.Unload();
         }
+        _managedAssets.Clear();
     }
 }

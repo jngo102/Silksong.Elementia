@@ -82,6 +82,7 @@ internal class AngelModeManager : MonoBehaviour
     private void Start()
     {
         ShaderWithKeywords = FindObjectsByType<Material>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID).FirstOrDefault(material => material.name.Contains("(using keywords)"))?.shader;
+        ChangeMode(CurrentMode);
     }
     
     internal static void ChangeMode(AngelMode mode)
@@ -91,19 +92,26 @@ internal class AngelModeManager : MonoBehaviour
         _colorLerpDelta = 0;
         CurrentMode = mode;
         BlueAngelArenaModifier.ChangeMode(mode);
+
+        RemoveAvailableMode(mode);
     }
 
+    private static List<AngelMode> _availableModes = Enum.GetValues(typeof(AngelMode)).Cast<AngelMode>().ToList();
+    
     internal static void ChangeRandomMode()
     {
-        var modes = Enum.GetValues(typeof(AngelMode));
-        var randomMode = CurrentMode;
-        while (randomMode == CurrentMode)
-        {
-            int randomIndex = Random.Range(0, modes.Length);
-            randomMode = (AngelMode)modes.GetValue(randomIndex);
-        }
+        var randomMode = _availableModes[Random.Range(0, _availableModes.Count)];
         ChangeMode(randomMode);
-    } 
+    }
+
+    private static void RemoveAvailableMode(AngelMode mode)
+    {
+        if (!_availableModes.Contains(mode))
+        {
+            _availableModes =  Enum.GetValues(typeof(AngelMode)).Cast<AngelMode>().ToList();
+        }
+        _availableModes.Remove(mode);
+    }
 
     private void Update()
     {
