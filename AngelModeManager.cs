@@ -37,16 +37,16 @@ internal class AngelModeManager : MonoBehaviour
     ];
     
     private static Dictionary<AngelMode, ModeShaderParameters> _modeColorMap = new() {
-        [AngelMode.Ice] = new ModeShaderParameters { HueShift = 0.1f },                          // Deep Blue
-        [AngelMode.Magma] = new ModeShaderParameters { Brightness = 2, HueShift = 0.55f },       // Orange
-        [AngelMode.Muck] = new ModeShaderParameters { Desaturation = 0.25f, HueShift = 0.72f },  // Yellow-Green
-        [AngelMode.Plasmium] = new ModeShaderParameters { HueShift = 0.0f },                     // Teal
-        [AngelMode.Void] = new ModeShaderParameters { Desaturation = 1.0f },                     // Purple
+        [AngelMode.Ice] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.1f },        // Deep Blue
+        [AngelMode.Magma] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.55f },     // Orange
+        [AngelMode.Muck] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.25f, Contrast = 1.0f, HueShift = 0.72f },     // Yellow-Green
+        [AngelMode.Plasmium] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.0f },   // Teal
+        [AngelMode.Void] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 1.0f, Contrast = 1.0f, HueShift = 0.0f },       // Purple
     };
 
-    private static AngelMode _currentMode =  AngelMode.Plasmium;
-    private static AngelMode _pendingMode = _currentMode;
-    internal static AngelMode CurrentMode
+    private AngelMode _currentMode =  AngelMode.Plasmium;
+    private AngelMode _pendingMode;
+    internal AngelMode CurrentMode
     {
         get => _currentMode;
         set
@@ -62,54 +62,59 @@ internal class AngelModeManager : MonoBehaviour
         }
     }
 
-    private static float _targetBrightness;
-    private static float _targetDesaturation;
-    private static float _targetContrast;
-    private static float _targetHueShift;
+    private float _targetBrightness;
+    private float _targetDesaturation;
+    private float _targetContrast;
+    private float _targetHueShift;
 
-    internal float CurrentBrightness { get; private set; }
-    internal float CurrentContrast { get; private set; }
-    internal float CurrentDesaturation { get; private set; }
-    internal float CurrentHueShift { get; private set; }
+    internal float CurrentBrightness;
+    internal float CurrentContrast;
+    internal float CurrentDesaturation;
+    internal float CurrentHueShift;
 
-    internal static Shader? ShaderWithKeywords;
+    internal event Action<AngelMode> ModeChange;
+    internal event Action<ModeShaderParameters> ParamsChange;
+
+    internal Shader? ShaderWithKeywords;
 
     internal const float LerpDuration = 2;
-    private static float _colorLerpDelta = 1;
+    private float _colorLerpDelta = 1;
 
     internal bool Lerping => _colorLerpDelta <= 1;
-    
+
+    private void Awake()
+    {
+        ChangeMode(CurrentMode);
+    }
+
     private void Start()
     {
         ShaderWithKeywords = FindObjectsByType<Material>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID).FirstOrDefault(material => material.name.Contains("(using keywords)"))?.shader;
-        ChangeMode(CurrentMode);
     }
     
-    internal static void ChangeMode(AngelMode mode)
+    internal void ChangeMode(AngelMode mode)
     {
-        if (mode == CurrentMode) return;
-        
         _colorLerpDelta = 0;
-        CurrentMode = mode;
-        BlueAngelArenaModifier.ChangeMode(mode);
-
         RemoveAvailableMode(mode);
+        CurrentMode = mode;
+        
+        ModeChange?.Invoke(mode);
     }
 
-    private static List<AngelMode> _availableModes = Enum.GetValues(typeof(AngelMode)).Cast<AngelMode>().ToList();
+    private List<AngelMode> _availableModes = Enum.GetValues(typeof(AngelMode)).Cast<AngelMode>().ToList();
     
-    internal static void ChangeRandomMode()
+    internal void ChangeRandomMode()
     {
+        if (_availableModes.Count <= 0)
+        {
+            _availableModes = Enum.GetValues(typeof(AngelMode)).Cast<AngelMode>().Where(mode => mode != CurrentMode).ToList();
+        }
         var randomMode = _availableModes[Random.Range(0, _availableModes.Count)];
         ChangeMode(randomMode);
     }
 
-    private static void RemoveAvailableMode(AngelMode mode)
+    private void RemoveAvailableMode(AngelMode mode)
     {
-        if (!_availableModes.Contains(mode))
-        {
-            _availableModes =  Enum.GetValues(typeof(AngelMode)).Cast<AngelMode>().ToList();
-        }
         _availableModes.Remove(mode);
     }
 
@@ -117,17 +122,21 @@ internal class AngelModeManager : MonoBehaviour
     {
         if (!Lerping)
         {
-            if (_currentMode != _pendingMode)
-            {
-                _currentMode = _pendingMode;
-            }
+            _currentMode = _pendingMode;
             return;
         }
         
-        _colorLerpDelta += (Time.deltaTime / LerpDuration) % 1.0f;
+        _colorLerpDelta += Time.deltaTime / LerpDuration;
         CurrentBrightness = Mathf.Lerp(CurrentBrightness, _targetBrightness, _colorLerpDelta);
         CurrentContrast = Mathf.Lerp(CurrentContrast, _targetContrast, _colorLerpDelta);
         CurrentDesaturation = Mathf.Lerp(CurrentDesaturation, _targetDesaturation, _colorLerpDelta);
         CurrentHueShift = Mathf.Lerp(CurrentHueShift, _targetHueShift, _colorLerpDelta);
+        
+        ParamsChange?.Invoke(new ModeShaderParameters {
+            Brightness = CurrentBrightness,
+            Contrast = CurrentContrast,
+            Desaturation =  CurrentDesaturation,
+            HueShift = CurrentHueShift,
+        });
     }
 }

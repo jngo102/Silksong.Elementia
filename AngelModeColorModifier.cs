@@ -20,7 +20,7 @@ internal class AngelModeColorModifier : MonoBehaviour
     private readonly int _canHueShiftID = Shader.PropertyToID("_CanHueShift");
     private readonly int _hueShiftID = Shader.PropertyToID("_HueShift");
 
-    private AngelModeManager _manager;
+    private AngelModeManager _angelModeManager;
     
     private MaterialPropertyBlock? _materialPropertyBlock;
 
@@ -29,10 +29,9 @@ internal class AngelModeColorModifier : MonoBehaviour
         yield return new WaitUntil(() =>
         {
             _renderer =  GetComponent<Renderer>();
-            return _renderer;
+            _angelModeManager = FindFirstObjectByType<AngelModeManager>();
+            return _angelModeManager && _renderer;
         });
-        
-        _manager = GameManager.instance.GetComponent<AngelModeManager>();
 
         if (!AngelModeManager.ValidRendererTypes.Contains(_renderer!.GetType()))
         {
@@ -46,7 +45,7 @@ internal class AngelModeColorModifier : MonoBehaviour
             yield break;
         }
 
-        _renderer!.material.shader = AngelModeManager.ShaderWithKeywords;
+        _renderer!.material.shader = _angelModeManager.ShaderWithKeywords;
 
         if (TryGetComponent(out tk2dSprite tk2DSprite))
         {
@@ -68,29 +67,31 @@ internal class AngelModeColorModifier : MonoBehaviour
         _materialPropertyBlock.SetFloat(_canDesaturateID, 1);
         _materialPropertyBlock.SetFloat(_canHueShiftID, 1);
         _renderer.SetPropertyBlock(_materialPropertyBlock);
+
+        _angelModeManager.ParamsChange += OnParamsChange;
+    }
+
+    private void OnParamsChange(ModeShaderParameters modeShaderParams)
+    {
+        UpdateColor(modeShaderParams.Brightness, modeShaderParams.Contrast, modeShaderParams.Desaturation, modeShaderParams.HueShift);
     }
 
     private void OnEnable()
     {
-        UpdateColor();
-    }
-
-    private void Update()
-    {
-        if (!_manager || !_manager.Lerping) return;
+        if (!_angelModeManager) return;
         
-        UpdateColor();
+        UpdateColor(_angelModeManager.CurrentBrightness, _angelModeManager.CurrentContrast, _angelModeManager.CurrentDesaturation, _angelModeManager.CurrentHueShift);
     }
 
-    private void UpdateColor()
+    private void UpdateColor(float brightness, float contrast, float desaturation, float hueShift)
     {
-        if (!_manager || !_renderer || _materialPropertyBlock == null) return;
+        if (!_renderer || _materialPropertyBlock == null) return;
         
         _renderer.GetPropertyBlock(_materialPropertyBlock);
-        _materialPropertyBlock.SetFloat(_brightnessID, _manager.CurrentBrightness);
-        _materialPropertyBlock.SetFloat(_contrastID, _manager.CurrentContrast);
-        _materialPropertyBlock.SetFloat(_desaturationID, _manager.CurrentDesaturation);
-        _materialPropertyBlock.SetFloat(_hueShiftID, _manager.CurrentHueShift);
+        _materialPropertyBlock.SetFloat(_brightnessID, brightness);
+        _materialPropertyBlock.SetFloat(_contrastID, contrast);
+        _materialPropertyBlock.SetFloat(_desaturationID, desaturation);
+        _materialPropertyBlock.SetFloat(_hueShiftID, hueShift);
         _renderer.SetPropertyBlock(_materialPropertyBlock);
     }
 }

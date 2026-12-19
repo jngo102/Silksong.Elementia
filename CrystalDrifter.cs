@@ -11,7 +11,7 @@ public class CrystalDrifter : MonoBehaviour
     private const float ShiftY = 10;
     private const float ShiftZ = 20;
 
-    internal static string SummonEventName = "SUMMON";
+    internal const string SummonEventName = "SUMMON";
     
     private void Awake()
     {
@@ -177,27 +177,10 @@ public class CrystalDrifter : MonoBehaviour
         flyInReadyState.AddTransition(SummonEventName, setSummonedState.Name);
         
         var spikeBreakState = ctrlFSM.GetState("Spike Break");
-        // spikeBreakState.GetAction<Wait>(2).time = 4;
         spikeBreakState.ChangeTransition(FsmEvent.Finished.Name, flyInReadyState.Name);
 
         ctrlFSM.AddGlobalTransition("SUMMONABLE", flyInReadyState.Name);
         
         ctrlFSM.Fsm.StartState = flyInReadyState.Name;
-        //ctrlFSM.Init();
-        
-        // StartCoroutine(SetStateWaitFor(flyInReadyState, idleState));
-    }
-
-    private IEnumerator SetStateWaitFor(FsmState targetState, FsmState waitForState)
-    {
-        var targetFSM = targetState.Fsm;
-        
-        Log.Info("Wait until state is " + waitForState.Name);
-        
-        yield return new WaitUntil(() => targetFSM.ActiveStateName == waitForState.Name);
-        
-        Log.Info("Set state to " + targetState.Name);
-        
-        targetFSM.SetState(targetState.Name);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,41 +8,56 @@ using Silksong.FsmUtil;
 using TeamCherry.SharedUtils;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Random = UnityEngine.Random;
 
 namespace Elementia;
 
-internal static class BlueAngelArenaModifier
+internal class BlueAngelArenaModifier : MonoBehaviour
 {
-    private static Dictionary<AngelMode, GameObject> _modeArenaMap = new();
+    private Dictionary<AngelMode, GameObject> _modeArenaMap = new();
 
-    private static HeroWaterController _waterController => HeroController.instance.GetComponent<HeroWaterController>();
+    private HeroWaterController _waterController => HeroController.instance.GetComponent<HeroWaterController>();
 
-    private static float ArenaSlideOffset = 4;
+    private const float ArenaSlideOffset = 4;
 
     private const int NumDrifters = 3;
-    internal static GameObject DriftersParent;
-    private static FrostSpeedProfile _frostSpeedProfile;
+    internal GameObject DriftersParent;
+    private FrostSpeedProfile _frostSpeedProfile;
 
     private static string LavaDeathEventName => HeroController.instance.lavaDeathPrefab.LocateMyFSM("Knight Acid Death")
-        .GetAction<SendEventToRegister>("Effects", 6).eventName.Value;
+        .GetAction<SendEventToRegister>("Effects", 6)!.eventName.Value;
 
     private const int MaxMaggots = 24;
-    
-    internal static void SetUpArena()
+
+    private AngelModeManager _angelModeManager;
+
+    private void Awake()
     {
-        AngelModeManager.ChangeMode(AngelMode.Plasmium);
-        
-        GameManager.instance.StartCoroutine(SetUpArenaRoutine());
+        _angelModeManager =  FindFirstObjectByType<AngelModeManager>();
+        _angelModeManager.ModeChange += ChangeMode;
     }
 
-    internal static void ChangeMode(AngelMode newMode)
+    private IEnumerator Start()
+    {
+        yield return new WaitUntil(() => AssetManager.IsLoaded);
+
+        ModifyExistingArena();
+        
+        AddPlasmiumArena();
+        AddIceArena();
+        AddMagmaArena();
+        AddMuckArena();
+        AddVoidArena();
+    }
+
+    internal void ChangeMode(AngelMode newMode)
     {
         if (SceneManager.GetActiveScene().name != "Bay_Cave_10") return;
         
         GameManager.instance.StartCoroutine(ChangeModeRoutine(newMode));
     }
 
-    private static IEnumerator ChangeModeRoutine(AngelMode newMode)
+    private IEnumerator ChangeModeRoutine(AngelMode newMode)
     {
         switch (newMode)
         {
@@ -80,68 +96,39 @@ internal static class BlueAngelArenaModifier
         }
     }
 
-    private static void ActivateIceArena()
+    private void ActivateIceArena()
     {
         GameManager.instance.sm.frostSpeed = _frostSpeedProfile;
     }
 
-    private static void DeactivateIceArena()
+    private void DeactivateIceArena()
     {
         GameManager.instance.sm.frostSpeed = null;
     }
 
-    private static IEnumerator SetUpArenaRoutine()
-    {
-        yield return new WaitUntil(() => AssetManager.IsLoaded);
-
-        ModifyExistingArena();
-        
-        AddPlasmiumArena();
-        AddIceArena();
-        AddMagmaArena();
-        AddMuckArena();
-        AddVoidArena();
-    }
-
-    private static void ModifyExistingArena()
+    private void ModifyExistingArena()
     {
         SetRespawnPlatform();
     }
 
-    private static void SetRespawnPlatform()
+    private void SetRespawnPlatform()
     {
         var respawnPlat = GameObject.Find("Drop Plat C");
         PlayMakerFSM platCtrlFSM = respawnPlat.LocateMyFSM("Control");
 
-        var endEvent = new FsmEvent("END");
         var platAEvent = new FsmEvent("PLATFORM A");
         var platBEvent = new FsmEvent("PLATFORM B");
 
         FsmBool dropANextBoolVar = platCtrlFSM.GetBoolVariable("Drop A Next");
         
-        FsmGameObject fallingPlatObjVar = platCtrlFSM.GetGameObjectVariable("Platform Falling");
         FsmGameObject floatingPlatObjVar = platCtrlFSM.GetGameObjectVariable("Platform Floating");
         FsmGameObject platformAObjVar = platCtrlFSM.GetGameObjectVariable("Platform A");
         FsmGameObject platformBObjVar = platCtrlFSM.GetGameObjectVariable("Platform B");
 
-        FsmState inactiveState = platCtrlFSM.GetState("Inactive");
-        FsmState splashState = platCtrlFSM.GetState("Splash");
+        FsmState inactiveState = platCtrlFSM.GetState("Inactive")!;
+        FsmState splashState = platCtrlFSM.GetState("Splash")!;
         
-        FsmState bubbleUpState = platCtrlFSM.GetState("Bubble Up");
-        // var checkAlreadyFloatingState = platCtrlFSM.AddState("Check Already Floating");
-        // checkAlreadyFloatingState.Position = new Rect(bubbleUpState.Position.position + Vector2.right * 400, bubbleUpState.Position.size);
-        // checkAlreadyFloatingState.AddActions(
-        //     new GameObjectIsActive {
-        //         Target = new FsmOwnerDefault {
-        //             ownerOption = OwnerDefaultOption.SpecifyGameObject,
-        //             gameObject = floatingPlatObjVar,
-        //         },
-        //         trueEvent = endEvent,
-        //         falseEvent = FsmEvent.Finished,
-        //     }
-        // );
-        // checkAlreadyFloatingState.AddTransition(endEvent.Name, "Splash");
-        // // platCtrlFSM.AddGlobalTransition(LavaDeathEventName, checkAlreadyFloatingState.Name);
+        FsmState bubbleUpState = platCtrlFSM.GetState("Bubble Up")!;
         
          FsmState checkNextDropPlatState = platCtrlFSM.AddState("Check Next Drop Plat State");
          checkNextDropPlatState.Position = new Rect(inactiveState.Position.position + Vector2.right * 600, new Vector2(inactiveState.Position.width * 1.5f, inactiveState.Position.height));
@@ -153,8 +140,7 @@ internal static class BlueAngelArenaModifier
                  everyFrame = false,
              }
          );
-         // checkAlreadyFloatingState.AddTransition(FsmEvent.Finished.Name, checkNextDropPlatState.Name);
-
+         
          FsmState setPlatAFloatingState = platCtrlFSM.AddState("Set Platform A Floating");
          setPlatAFloatingState.Position = new Rect(checkNextDropPlatState.Position.position + new Vector2(-100, 100), splashState.Position.size);
          setPlatAFloatingState.AddActions(
@@ -244,10 +230,10 @@ internal static class BlueAngelArenaModifier
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, LavaDeathEventName));
     }
 
-    private static void AddIceArena()
+    private void AddIceArena()
     {
         var iceParent = new GameObject("Ice Parent");
-        var iceWater = Object.Instantiate(AssetManager.Get("Water"), iceParent.transform) as GameObject;
+        var iceWater = Instantiate(AssetManager.Get("Water"), iceParent.transform) as GameObject;
         iceWater.transform.position = new Vector3(-80, 54.38f, -6.64f);
         iceWater.transform.Find("water_components_short_simple (1)").SetPosition3D(163.96f, 6.78f, 0.68f);
         
@@ -266,7 +252,7 @@ internal static class BlueAngelArenaModifier
         {
             float posX = startX + i * deltaX;
             float posY = i % 2 == 0 ? startY : endY;
-            var crystalDrifter = Object.Instantiate(crystalDrifterPrefab, DriftersParent.transform) as GameObject;
+            var crystalDrifter = Instantiate(crystalDrifterPrefab, DriftersParent.transform) as GameObject;
             crystalDrifter.transform.SetPosition2D(posX, posY);
             crystalDrifter?.AddComponent<CrystalDrifter>();
             PlayMakerFSM.BroadcastEvent("SUMMONABLE");
@@ -275,32 +261,32 @@ internal static class BlueAngelArenaModifier
         AddElementalArena(AngelMode.Ice, iceParent);
     }
 
-    private static void AddMagmaArena()
+    private void AddMagmaArena()
     {
         var magmaParent = new GameObject("Magma Parent");
-        var heatPlaneObj = Object.Instantiate(AssetManager.Get("HeatPlane"), magmaParent.transform) as GameObject;
+        var heatPlaneObj = Instantiate(AssetManager.Get("HeatPlane"), magmaParent.transform) as GameObject;
         heatPlaneObj.transform.position = Vector2.zero;
-        var lavaBoxObj = Object.Instantiate(AssetManager.Get("Lava Box"), magmaParent.transform) as GameObject;
+        var lavaBoxObj = Instantiate(AssetManager.Get("Lava Box"), magmaParent.transform) as GameObject;
         lavaBoxObj.transform.position = new Vector2(32.18f, 8.9f);
-        var lavaHaze = Object.Instantiate(AssetManager.Get("lava haze"), magmaParent.transform) as GameObject;
+        var lavaHaze = Instantiate(AssetManager.Get("lava haze"), magmaParent.transform) as GameObject;
         lavaHaze.transform.position = new Vector2(32.18f, 8.9f);
         lavaHaze.transform.localScale = new Vector3(100, 2, 1);
         var lavaHazeRenderer = lavaHaze.GetComponent<SpriteRenderer>();
         lavaHazeRenderer.color = new Color(lavaHazeRenderer.color.r, lavaHazeRenderer.color.g, lavaHazeRenderer.color.b, 0.5f);
-        var lavaSet = Object.Instantiate(AssetManager.Get("lava_set"), magmaParent.transform) as GameObject;
+        var lavaSet = Instantiate(AssetManager.Get("lava_set"), magmaParent.transform) as GameObject;
         lavaSet.transform.position = new Vector2(38.22f, 7.5f);
 
         AddElementalArena(AngelMode.Magma, magmaParent);
     }
 
-    private static void AddMuckArena()
+    private void AddMuckArena()
     {
         var muckParent = new GameObject("Muck Parent");
-        var swampWaterSet = Object.Instantiate(AssetManager.Get("swamp_water_set (8)"), muckParent.transform) as GameObject;
+        var swampWaterSet = Instantiate(AssetManager.Get("swamp_water_set (8)"), muckParent.transform) as GameObject;
         swampWaterSet.transform.position = new Vector3(34.33f, 8.3f, -3);
         swampWaterSet.transform.Find("acid_top_version_03_030 (18)").SetPosition3D(45.96f, 8.35f, -0.54f);
         swampWaterSet.transform.SetScaleX(1);
-        var surfaceWaterRegionObj = Object.Instantiate(AssetManager.Get("Surface Water Region (3)"), muckParent.transform) as GameObject;
+        var surfaceWaterRegionObj = Instantiate(AssetManager.Get("Surface Water Region (3)"), muckParent.transform) as GameObject;
         surfaceWaterRegionObj.transform.SetPosition2D(36, 8.1f);
         surfaceWaterRegionObj.transform.SetScaleX(0.25f);
         var swampMaggotsPrefab = AssetManager.Get("swamp_maggot_animated0000 (19)") as GameObject;
@@ -339,7 +325,7 @@ internal static class BlueAngelArenaModifier
                 break;
             }
             
-            var swampMaggotsObj = Object.Instantiate(swampMaggotsPrefab, muckParent.transform);
+            var swampMaggotsObj = Instantiate(swampMaggotsPrefab, muckParent.transform);
             swampMaggotsObj?.transform.position = nextMaggotPos;
             prevMaggotPosList.Add(nextMaggotPos);
 
@@ -348,16 +334,11 @@ internal static class BlueAngelArenaModifier
                 break;
             }
         } while (keepSpawningMaggots);
-        // var muckHaze = Object.Instantiate(AssetManager.Get("lava haze"), muckParent.transform) as GameObject;
-        // muckHaze.transform.SetPosition2D(32.18f, 8.9f);
-        // muckHaze.transform.localScale = new Vector3(100, 2, 1);
-        // var muckHazeRenderer = muckHaze.GetComponent<SpriteRenderer>();
-        // muckHazeRenderer.color = new Color(0.3868f, 0.3868f, 0.3868f, 0.3176f);
 
         AddElementalArena(AngelMode.Muck, muckParent);
     }
 
-    private static void AddPlasmiumArena()
+    private void AddPlasmiumArena()
     {
         var plasmiumParent = new GameObject("Plasmium Parent");
         var surfaceWaterRegionCtrlObj = GameObject.Find("Surface Water Region Control");
@@ -375,16 +356,16 @@ internal static class BlueAngelArenaModifier
         AddElementalArena(AngelMode.Plasmium, plasmiumParent);
     }
 
-    private static void AddVoidArena()
+    private void AddVoidArena()
     {
         var voidParent = new GameObject("Void Parent");
-        var blackWaterObj = Object.Instantiate(AssetManager.Get("abyss_black-water"), voidParent.transform) as GameObject;
+        var blackWaterObj = Instantiate(AssetManager.Get("abyss_black-water"), voidParent.transform) as GameObject;
         blackWaterObj.transform.SetPosition2D(35.12f, 14.88f);
-        var abyssWaterCtrlObj = Object.Instantiate(AssetManager.Get("Abyss Water Control"), voidParent.transform) as GameObject;
+        var abyssWaterCtrlObj = Instantiate(AssetManager.Get("Abyss Water Control"), voidParent.transform) as GameObject;
         abyssWaterCtrlObj.transform.position = new Vector2(0, 3.86f);
         for (int i = 0; i < 6; i++)
         {
-            var abyssTendrilsObj = Object.Instantiate(AssetManager.Get("Abyss Tendrils (4)"), voidParent.transform) as GameObject;
+            var abyssTendrilsObj = Instantiate(AssetManager.Get("Abyss Tendrils (4)"), voidParent.transform) as GameObject;
             // Abyss Tendrils automatically level with water
             abyssTendrilsObj.transform.position = new Vector2(20, 10);   
         }
@@ -392,9 +373,9 @@ internal static class BlueAngelArenaModifier
         AddElementalArena(AngelMode.Void, voidParent);
     }
 
-    private static void AddElementalArena(AngelMode mode, GameObject elementalArena)
+    private void AddElementalArena(AngelMode mode, GameObject elementalArena)
     {
-        if (mode != AngelModeManager.CurrentMode)
+        if (mode != _angelModeManager.CurrentMode)
         {
             elementalArena.transform.position = Vector2.down * ArenaSlideOffset;
             elementalArena.SetActive(false);

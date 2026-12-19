@@ -48,34 +48,21 @@ internal static class Patches
 
             AddAngelModeColorModifier(gameObject);
         }
-
-        BlueAngelArenaModifier.SetUpArena();
-    }
-    
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(HealthManager), nameof(HealthManager.Awake))]
-    private static void IncreasePlasmidiaHP(HealthManager __instance)
-    {
-        if (__instance.name != "Blue Angel") return;
-
-        __instance.hp = 2500;
     }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(PlayMakerFSM), nameof(PlayMakerFSM.Awake))]
-    private static void ModifyPlasmidia(PlayMakerFSM __instance)
+    private static void ModifyPlasmidiaFSM(PlayMakerFSM __instance)
     {
         if (__instance.name != "Blue Angel" || __instance.FsmName != "Control") return;
         
-        var blueAngelObj = __instance.gameObject;
-        GameManager.instance.StartCoroutine(BlueAngelFSMManager.ModifyFSMs(blueAngelObj));
-    }
-
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(GameManager), nameof(GameManager.Awake))]
-    private static void ModifyGameManager(GameManager __instance)
-    {
-        __instance.gameObject.AddComponent<AngelModeManager>();
+        new GameObject("Blue Angel Manager",
+            typeof(AngelModeManager),
+            typeof(BlueAngelArenaModifier)
+        );
+        
+        __instance.gameObject.AddComponent<BlueAngelFSMManager>();
+        __instance.gameObject.AddComponent<BlueAngelBossModifier>();
     }
 
     [HarmonyPrefix]
@@ -95,8 +82,10 @@ internal static class Patches
     
     private static void AddAngelModeColorModifier(GameObject gameObject)
     {
-        if (gameObject.GetComponent<AngelModeColorModifier>()) return;
-        gameObject.AddComponent<AngelModeColorModifier>();
+        if (!gameObject.TryGetComponent<AngelModeColorModifier>(out _))
+        {
+            gameObject.AddComponent<AngelModeColorModifier>();   
+        }
     }
     
     [HarmonyPrefix]

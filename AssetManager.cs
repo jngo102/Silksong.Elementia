@@ -104,7 +104,6 @@ internal static class AssetManager
             //     break;
             case "DF Bomb Rock":
             case "Lava Box":
-                Log.Info("Destroying DamageEnemies Components");
                 foreach (var damageEnemies in gameObject.GetComponentsInChildren<DamageEnemies>(true))
                 {
                     damageEnemies.enabled = false;
