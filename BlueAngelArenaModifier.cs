@@ -5,7 +5,6 @@ using System.Linq;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using Silksong.FsmUtil;
-using TeamCherry.SharedUtils;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
@@ -18,7 +17,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
 
     private HeroWaterController _waterController => HeroController.instance.GetComponent<HeroWaterController>();
 
-    private const float ArenaSlideOffset = 4;
+    private const float ArenaSlideOffset = 8;
 
     private const int NumDrifters = 3;
     internal GameObject DriftersParent;
@@ -26,8 +25,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
 
     private static string LavaDeathEventName => HeroController.instance.lavaDeathPrefab.LocateMyFSM("Knight Acid Death")
         .GetAction<SendEventToRegister>("Effects", 6)!.eventName.Value;
+    private const string AbyssDamageEventName = "ABYSS DAMAGE";
+    private static float HazardRespawnClipDuration => HeroController.instance.GetComponent<tk2dSpriteAnimator>().GetClipByName("Hazard Respawn").Duration;
 
     private const int MaxMaggots = 24;
+    
+    private const int MaxTendrils = 16;
 
     private AngelModeManager _angelModeManager;
 
@@ -72,12 +75,10 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         _waterController.ExitWaterRegionIfInside();
         foreach (var (mode, arena) in _modeArenaMap)
         {
-            // var fadeGroup = arena.GetComponent<FadeGroup>();
             if (mode == newMode)
             {
                 iTween.MoveTo(arena, Vector3.zero, AngelModeManager.LerpDuration);
                 arena.SetActive(true);
-                // fadeGroup.FadeUp();
             } 
             else
             {
@@ -127,6 +128,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
 
         FsmState inactiveState = platCtrlFSM.GetState("Inactive")!;
         FsmState splashState = platCtrlFSM.GetState("Splash")!;
+        FsmState splashAwayState = platCtrlFSM.GetState("Splash Away")!;
         
         FsmState bubbleUpState = platCtrlFSM.GetState("Bubble Up")!;
         
@@ -157,20 +159,19 @@ internal class BlueAngelArenaModifier : MonoBehaviour
          setPlatBFloatingState.GetAction<SetGameObject>(0)?.gameObject = platformBObjVar;
          checkNextDropPlatState.AddTransition(platBEvent.Name, setPlatBFloatingState.Name);
         
-        var respawnPlatRiseState = platCtrlFSM.CopyState(bubbleUpState.Name, "Respawn Plat Rise");
-        // respawnPlatRiseState.Position = new Rect(checkAlreadyFloatingState.Position.position + Vector2.up * 300, checkAlreadyFloatingState.Position.size);
+        FsmState respawnPlatRiseState = platCtrlFSM.CopyState(bubbleUpState.Name, "Respawn Plat Rise");
         respawnPlatRiseState.Position = new Rect(checkNextDropPlatState.Position.position + Vector2.up * 200, splashState.Position.size);
-        respawnPlatRiseState.GetAction<SetPosition2d>(2)?.gameObject.GameObject = floatingPlatObjVar;
+        var setPos2DAction = respawnPlatRiseState.GetAction<SetPosition2d>(2);
+        setPos2DAction?.gameObject.GameObject = floatingPlatObjVar;
+        setPos2DAction?.y.Value = -4;
         respawnPlatRiseState.GetAction<ActivateGameObject>(3)?.gameObject.GameObject = floatingPlatObjVar;
         respawnPlatRiseState.GetAction<FindNamedChild>(4)?.gameObject.GameObject = floatingPlatObjVar;
         respawnPlatRiseState.GetAction<FindNamedChild>(8)?.gameObject.GameObject = floatingPlatObjVar;
         var animYPosToState = respawnPlatRiseState.GetAction<AnimateYPositionTo>(10);
         animYPosToState?.GameObject.GameObject = floatingPlatObjVar;
         animYPosToState?.time.Value = 0.5f;
-        // Remove Wait action
-        respawnPlatRiseState.RemoveAction(0);
-        // Remove SetGameObject to Platform A action
-        respawnPlatRiseState.RemoveAction(11 - 1);
+        respawnPlatRiseState.RemoveFirstActionOfType<Wait>();
+        respawnPlatRiseState.RemoveFirstActionOfType<SetGameObject>();
         respawnPlatRiseState.AddActions(
             new FadeNestedFadeGroup {
                 Target = new FsmOwnerDefault {
@@ -194,9 +195,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         waitBeforeSinkState.Position = new Rect(setRespawnState.Position.position + Vector2.up * 100, setRespawnState.Position.size);
         waitBeforeSinkState.AddActions(
             new Wait {
-                time = 2,
+                time = HazardRespawnClipDuration + 1,
+                finishEvent = FsmEvent.Finished,
             }
         );
+        waitBeforeSinkState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        waitBeforeSinkState.AddTransition(LavaDeathEventName, setRespawnState.Name);
         setRespawnState.AddTransition(FsmEvent.Finished.Name, waitBeforeSinkState.Name);
         
         FsmState sinkAnticState = platCtrlFSM.AddState("Sink Antic");
@@ -218,15 +222,19 @@ internal class BlueAngelArenaModifier : MonoBehaviour
                 finishEvent = FsmEvent.Finished,
             }
         );
+        sinkAnticState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        sinkAnticState.AddTransition(LavaDeathEventName, setRespawnState.Name);
+        sinkAnticState.AddTransition(FsmEvent.Finished.Name, splashAwayState.Name);
         waitBeforeSinkState.AddTransition(FsmEvent.Finished.Name, sinkAnticState.Name);
-        sinkAnticState.AddTransition(FsmEvent.Finished.Name, "Splash Away");
-        
-        // PlayMakerFSM setHazardRespawnState = respawnPlat.LocateMyFSM("Set Hazard Respawn");
-        // setHazardRespawnState.AddGlobalTransition(LavaDeathEventName, "Set");
 
+        platCtrlFSM.AddTransition(inactiveState.Name, AbyssDamageEventName, checkNextDropPlatState.Name);
+        platCtrlFSM.AddTransition(splashState.Name, AbyssDamageEventName, setRespawnState.Name);
+        platCtrlFSM.AddTransition(splashAwayState.Name, AbyssDamageEventName, checkNextDropPlatState.Name);
         platCtrlFSM.AddTransition(inactiveState.Name, LavaDeathEventName, checkNextDropPlatState.Name);
         platCtrlFSM.AddTransition(splashState.Name, LavaDeathEventName, setRespawnState.Name);
+        platCtrlFSM.AddTransition(splashAwayState.Name, LavaDeathEventName, checkNextDropPlatState.Name);
         
+        EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, AbyssDamageEventName));
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, LavaDeathEventName));
     }
 
@@ -234,8 +242,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     {
         var iceParent = new GameObject("Ice Parent");
         var iceWater = Instantiate(AssetManager.Get("Water"), iceParent.transform) as GameObject;
-        iceWater.transform.position = new Vector3(-80, 54.38f, -6.64f);
-        iceWater.transform.Find("water_components_short_simple (1)").SetPosition3D(163.96f, 6.78f, 0.68f);
+        iceWater?.transform.position = new Vector3(-80, 54.38f, -6.64f);
+        iceWater?.transform.Find("water_components_short_simple (1)").SetPosition3D(163.96f, 6.78f, 0.68f);
         
         _frostSpeedProfile = ScriptableObject.CreateInstance<FrostSpeedProfile>();
         _frostSpeedProfile.frostSpeed = 7;
@@ -253,7 +261,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             float posX = startX + i * deltaX;
             float posY = i % 2 == 0 ? startY : endY;
             var crystalDrifter = Instantiate(crystalDrifterPrefab, DriftersParent.transform) as GameObject;
-            crystalDrifter.transform.SetPosition2D(posX, posY);
+            crystalDrifter?.transform.SetPosition2D(posX, posY);
             crystalDrifter?.AddComponent<CrystalDrifter>();
             PlayMakerFSM.BroadcastEvent("SUMMONABLE");
         }
@@ -289,8 +297,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         var surfaceWaterRegionObj = Instantiate(AssetManager.Get("Surface Water Region (3)"), muckParent.transform) as GameObject;
         surfaceWaterRegionObj.transform.SetPosition2D(36, 8.1f);
         surfaceWaterRegionObj.transform.SetScaleX(0.25f);
+        
         var swampMaggotsPrefab = AssetManager.Get("swamp_maggot_animated0000 (19)") as GameObject;
-
         bool keepSpawningMaggots = true;
         float minMaggotX = ArenaInfo.LeftX + 2;
         float maxMaggotX = ArenaInfo.RightX - 2;
@@ -360,15 +368,56 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     {
         var voidParent = new GameObject("Void Parent");
         var blackWaterObj = Instantiate(AssetManager.Get("abyss_black-water"), voidParent.transform) as GameObject;
-        blackWaterObj.transform.SetPosition2D(35.12f, 14.88f);
+        blackWaterObj.transform.SetPosition2D(35.12f, 13.88f);
         var abyssWaterCtrlObj = Instantiate(AssetManager.Get("Abyss Water Control"), voidParent.transform) as GameObject;
-        abyssWaterCtrlObj.transform.position = new Vector2(0, 3.86f);
-        for (int i = 0; i < 6; i++)
+        abyssWaterCtrlObj.transform.position = new Vector2(0, 2.86f);
+
+        var abyssTendrilPrefab = AssetManager.Get("Abyss Tendrils (3)") as GameObject;
+        bool keepSpawningTendrils = true;
+        float minTendrilX = ArenaInfo.LeftX + 2;
+        float maxTendrilX = ArenaInfo.RightX - 2;
+        float minTendrilY = ArenaInfo.BottomY;
+        float maxTendrilY = ArenaInfo.BottomY - 0.5f;
+        float minTendrilZ = -0.5f;
+        float maxTendrilZ = 0.5f;
+        var prevTendrilPosList = new List<Vector2>();
+        var nextTendrilPos = Vector3.zero;
+        do
         {
-            var abyssTendrilsObj = Instantiate(AssetManager.Get("Abyss Tendrils (4)"), voidParent.transform) as GameObject;
-            // Abyss Tendrils automatically level with water
-            abyssTendrilsObj.transform.position = new Vector2(20, 10);   
-        }
+            nextTendrilPos = new Vector3(Random.Range(minTendrilX, maxTendrilX), Random.Range(minTendrilY, maxTendrilY), Random.Range(minTendrilZ, maxTendrilZ));
+            
+            int iterations = 0;
+            while (true)
+            {
+                if (prevTendrilPosList.Count <= 0 || prevTendrilPosList.All(prevTendrilPos => Vector2.Distance(nextTendrilPos, prevTendrilPos) > 4))
+                {
+                    break;
+                }
+                nextTendrilPos = new Vector3(Random.Range(minTendrilX, maxTendrilX), Random.Range(minTendrilY, maxTendrilY), Random.Range(minTendrilZ, maxTendrilZ));
+                iterations++;
+                if (iterations >= 500)
+                {
+                    keepSpawningTendrils = false;
+                    break;
+                }
+            }
+
+            if (!keepSpawningTendrils)
+            {
+                break;
+            }
+            
+            var abyssTendril = Instantiate(abyssTendrilPrefab, voidParent.transform);
+            abyssTendril?.transform.position = nextTendrilPos;
+            prevTendrilPosList.Add(nextTendrilPos);
+
+            if (prevTendrilPosList.Count >= MaxTendrils)
+            {
+                break;
+            }
+        } while (keepSpawningTendrils);
+
+        Instantiate(AssetManager.Get("Abyss Tendril Hero Damager"), voidParent.transform);
         
         AddElementalArena(AngelMode.Void, voidParent);
     }

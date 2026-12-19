@@ -32,7 +32,8 @@ internal static class AssetManager
         
         ("localpoolprefabs_assets_lifeblood", "Assets/Prefabs/Hornet Enemies/Lifeblood Projectile.prefab"),
         
-        ("Abyss_07", "Abyss Tendrils (4)"),
+        ("Abyss_07", "Abyss Tendril Hero Damager"),
+        ("Abyss_07", "Abyss Tendrils (3)"),
         ("Abyss_07", "Abyss Water Control"),
         ("Abyss_07", "abyss_black-water"),
         ("localpoolprefabs_assets_areaabyss", "Assets/Prefabs/Enemies/Abyss Attacks/Abyss Vomit Glob.prefab"),
@@ -99,9 +100,12 @@ internal static class AssetManager
         var gameObject = loadedObject.Result;
         switch (assetName)
         {
-            // case "Crystal Drifter":
-            //     gameObject.AddComponent<CrystalDrifter>();
-            //     break;
+            case "Abyss Water Control":
+                gameObject.GetComponentInChildren<AbyssWater>().overrideActive = new OverrideBool {
+                    IsEnabled = true,
+                    Value = true,
+                };
+                break;
             case "DF Bomb Rock":
             case "Lava Box":
                 foreach (var damageEnemies in gameObject.GetComponentsInChildren<DamageEnemies>(true))

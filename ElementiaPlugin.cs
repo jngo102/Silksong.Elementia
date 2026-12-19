@@ -6,6 +6,7 @@ namespace Elementia;
 [BepInAutoPlugin(id: "org.codeberg.jngocreates.elementia")]
 [BepInDependency("org.silksong-modding.assethelper")]
 [BepInDependency("org.silksong-modding.fsmutil")]
+[BepInDependency("org.silksong-modding.i18n")]
 public partial class ElementiaPlugin : BaseUnityPlugin
 {
     private static Harmony _harmony = null!;

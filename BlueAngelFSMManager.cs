@@ -22,6 +22,8 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private FsmState _checkAngelModeState;
     private Rect CheckAngelModeStateRect => _checkAngelModeState.Position;
 
+    private Vector3 _mouthOffset = new Vector3(0, 3, -0.1f);
+
     private IEnumerator Start()
     {
         if (!AssetManager.IsLoaded)
@@ -141,7 +143,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         var resummonEvent = new FsmEvent("RESUMMON");
         
         FsmState summonResetState = _controlFSM.CopyState("Cast", "Summon Reset");
-        summonResetState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 400), CheckAngelModeStateRect.size);
+        summonResetState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
         summonResetState.RemoveAction(2);
         summonResetState.AddActions(
             new SetIntValue {
@@ -203,6 +205,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         summonCrystalEndState.AddActions(
             new Wait {
                 time = 0.5f,
+                finishEvent = FinishedEvent,
             }
         );
         
@@ -214,13 +217,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private void AddMagmaAttacks()
     {
         FsmState throwBombsState = _controlFSM.CopyState("Cast", "Throw Bombs");
-        throwBombsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-150, 400), CheckAngelModeStateRect.size);
+        throwBombsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-100, 300), CheckAngelModeStateRect.size);
         throwBombsState.GetAction<Wait>(2)?.time = 0.5f;
         throwBombsState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
                 gameObject = AssetManager.Get("DF Bomb Rock") as  GameObject,
                 spawnPoint = gameObject,
-                position = Vector3.up * 2,
+                position = _mouthOffset,
                 frequency = 0.2f,
                 spawnMin = 1,
                 spawnMax = 1,
@@ -228,14 +231,14 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 speedMaxX = -10,
                 speedMinY = 10,
                 speedMaxY = 20,
-                originVariationX = -0.25f,
+                originVariationX = 0,
                 originVariationY = 0,
                 startDelay = 0,
             },
             new FlingObjectsFromGlobalPoolVelTime {
                 gameObject = AssetManager.Get("DF Bomb Rock") as  GameObject,
                 spawnPoint = gameObject,
-                position = Vector3.up * 2,
+                position = _mouthOffset,
                 frequency = 0.2f,
                 spawnMin = 1,
                 spawnMax = 1,
@@ -243,7 +246,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 speedMaxX = 20,
                 speedMinY = 10,
                 speedMaxY = 20,
-                originVariationX = 0.25f,
+                originVariationX = 0,
                 originVariationY = 0,
                 startDelay = 0,
             }
@@ -254,55 +257,165 @@ internal class BlueAngelFSMManager : MonoBehaviour
     
     private void AddMuckAttacks()
     {
-        FsmState throwMaggotBlobsState = _controlFSM.CopyState("Cast", "Throw Maggot Blobs");
-        throwMaggotBlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(0, 400), CheckAngelModeStateRect.size);
-        throwMaggotBlobsState.GetAction<Wait>(2)?.time = 0.5f;
-        throwMaggotBlobsState.AddActions(
-            new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("Chef Maggot Blob") as  GameObject,
-                spawnPoint = gameObject,
-                position = Vector3.up * 2,
-                frequency = 0.2f,
-                spawnMin = 1,
-                spawnMax = 1,
-                speedMinX = -30,
-                speedMaxX = -10,
-                speedMinY = 10,
-                speedMaxY = 20,
-                originVariationX = 0,
-                originVariationY = 0,
-                startDelay = 0,
-            },
-            new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("Chef Maggot Blob") as  GameObject,
-                spawnPoint = gameObject,
-                position = Vector3.up * 2,
-                frequency = 0.2f,
-                spawnMin = 1,
-                spawnMax = 1,
-                speedMinX = 10,
-                speedMaxX = 30,
-                speedMinY = 10,
-                speedMaxY = 20,
-                originVariationX = 0,
-                originVariationY = 0,
-                startDelay = 0,
+        FsmFloat thrownMaggotBlobVelXFloatVar = _controlFSM.AddFloatVariable("Thrown Maggot Blob Velocity X");
+        
+        FsmGameObject thrownMaggotBlobObjVar = _controlFSM.AddGameObjectVariable("Thrown Maggot Blob");
+        var thrownMaggotBlobOwner = new FsmOwnerDefault {
+            ownerOption = OwnerDefaultOption.SpecifyGameObject,
+            gameObject = thrownMaggotBlobObjVar,
+        };
+            
+        FsmInt thrownBlobCountIntVar = _controlFSM.AddIntVariable("Thrown Blob Count");
+        FsmInt maxThrownBlobsIntVar =  _controlFSM.AddIntVariable("Max Thrown Blobs");
+        maxThrownBlobsIntVar.Value = 6;
+
+        var rethrowEvent = new FsmEvent("RETHROW");
+        
+        FsmState startThrowMaggotBlobsState = _controlFSM.CopyState("Cast", "Start Throw Maggot Blobs");
+        startThrowMaggotBlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(100, 300), CheckAngelModeStateRect.size + Vector2.right * 50);
+        // Remove Wait action
+        startThrowMaggotBlobsState.RemoveAction(2);
+        startThrowMaggotBlobsState.AddActions(
+            new SetIntValue {
+                intVariable = thrownBlobCountIntVar,
+                intValue = 0,
+                everyFrame = false,
             }
         );
+        
+        FsmState throwMaggotBlobsState = _controlFSM.AddState("Throw Maggot Blobs");
+        throwMaggotBlobsState.Position = new Rect(startThrowMaggotBlobsState.Position.position + Vector2.up * 100, startThrowMaggotBlobsState.Position.size);
+        throwMaggotBlobsState.AddActions(
+            new SpawnObjectFromGlobalPool {
+                gameObject = AssetManager.Get("Chef Maggot Blob") as GameObject,
+                spawnPoint = gameObject,
+                position = _mouthOffset,
+                rotation = Vector3.zero,
+                storeObject = thrownMaggotBlobObjVar,
+            },
+            new RandomFloatV2 {
+                min = -30,
+                max = -10,
+                storeResult = thrownMaggotBlobVelXFloatVar,
+                everyFrame = false,
+            },
+            new SetFsmFloat {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = thrownMaggotBlobObjVar,
+                },
+                fsmName = "Control",
+                variableName = "Velocity X",
+                setValue = thrownMaggotBlobVelXFloatVar,
+                everyFrame = false,
+            },
+            new SetFsmFloat {
+                gameObject = thrownMaggotBlobOwner,
+                fsmName = "Control",
+                variableName = "Launch Y Min",
+                setValue = 10,
+                everyFrame = false,
+            },
+            new SetFsmFloat {
+                gameObject = thrownMaggotBlobOwner,
+                fsmName = "Control",
+                variableName = "Launch Y Max",
+                setValue = 20,
+                everyFrame = false,
+            },
+            new Translate {
+                gameObject  = thrownMaggotBlobOwner,
+                vector = Vector3.zero,
+                x = 0,
+                y = 1,
+                z = 0,
+                space = Space.Self,
+                everyFrame = false,
+                lateUpdate = false,
+            },
+            new SpawnObjectFromGlobalPool {
+                gameObject = AssetManager.Get("Chef Maggot Blob") as GameObject,
+                spawnPoint = gameObject,
+                position = _mouthOffset,
+                rotation = Vector3.zero,
+                storeObject = thrownMaggotBlobObjVar,
+            },
+            new RandomFloatV2 {
+                min = 10,
+                max = 30,
+                storeResult = thrownMaggotBlobVelXFloatVar,
+                everyFrame = false,
+            },
+            new SetFsmFloat {
+                gameObject = thrownMaggotBlobOwner,
+                fsmName = "Control",
+                variableName = "Velocity X",
+                setValue = thrownMaggotBlobVelXFloatVar,
+            },
+            new SetFsmFloat {
+                gameObject = thrownMaggotBlobOwner,
+                fsmName = "Control",
+                variableName = "Launch Y Min",
+                setValue = 10,
+                everyFrame = false,
+            },
+            new SetFsmFloat {
+                gameObject = thrownMaggotBlobOwner,
+                fsmName = "Control",
+                variableName = "Launch Y Max",
+                setValue = 20,
+                everyFrame = false,
+            },
+            new Translate {
+                gameObject  = thrownMaggotBlobOwner,
+                vector = Vector3.zero,
+                x = 0,
+                y = 1,
+                z = 0,
+                space = Space.Self,
+                everyFrame = false,
+                lateUpdate = false,
+            },
+            new IntAdd {
+                intVariable = thrownBlobCountIntVar,
+                add = 2,
+                everyFrame = false,
+            },
+            new Wait {
+                time = 0.125f,
+                finishEvent = FinishedEvent,
+            }
+        );
+        startThrowMaggotBlobsState.ChangeTransition(FinishedEventName, throwMaggotBlobsState.Name);
+        
+        FsmState checkRethrowBlobsState =  _controlFSM.AddState("Check Rethrow Blobs");
+        checkRethrowBlobsState.Position = new Rect(throwMaggotBlobsState.Position.position + Vector2.up * 100, throwMaggotBlobsState.Position.size);
+        checkRethrowBlobsState.AddActions(
+            new IntCompare {
+                integer1 = thrownBlobCountIntVar,
+                integer2 = maxThrownBlobsIntVar,
+                greaterThan = FinishedEvent,
+                equal = FinishedEvent,
+                lessThan = rethrowEvent,
+                everyFrame = false,
+            }
+        );
+        throwMaggotBlobsState.AddTransition(FinishedEventName, checkRethrowBlobsState.Name);
+        checkRethrowBlobsState.AddTransition(rethrowEvent.Name, throwMaggotBlobsState.Name);
 
-        AddElementalAttack(AngelMode.Muck, throwMaggotBlobsState, throwMaggotBlobsState);
+        AddElementalAttack(AngelMode.Muck, startThrowMaggotBlobsState, checkRethrowBlobsState);
     }
     
     private void AddPlasmiumAttacks()
     {
         FsmState throwLifebloodState = _controlFSM.CopyState("Cast", "Throw Lifeblood");
-        throwLifebloodState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(150, 400), CheckAngelModeStateRect.size);
+        throwLifebloodState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(300, 300), CheckAngelModeStateRect.size);
         throwLifebloodState.GetAction<Wait>(2)?.time = 0.5f;
         throwLifebloodState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
                 gameObject = AssetManager.Get("Lifeblood Projectile") as GameObject,
                 spawnPoint = gameObject,
-                position = Vector3.up * 2,
+                position = _mouthOffset,
                 frequency = 0.08f,
                 spawnMin = 1,
                 spawnMax = 1,
@@ -317,7 +430,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
             new FlingObjectsFromGlobalPoolVelTime {
                 gameObject = AssetManager.Get("Lifeblood Projectile") as GameObject,
                 spawnPoint = gameObject,
-                position = Vector3.up * 2,
+                position = _mouthOffset,
                 frequency = 0.08f,
                 spawnMin = 1,
                 spawnMax = 1,
@@ -337,16 +450,16 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private void AddVoidAttacks()
     {
         FsmState throwGlobsState = _controlFSM.CopyState("Cast", "Throw Abyss Globs");
-        throwGlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(350, 400), CheckAngelModeStateRect.size);
+        throwGlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(500, 300), CheckAngelModeStateRect.size);
         throwGlobsState.AddActions(
             new Wait {
                 time = 0.5f,
-                finishEvent = FsmEvent.Finished,
+                finishEvent = FinishedEvent,
             },
             new FlingObjectsFromGlobalPoolVelTime {
                 gameObject = AssetManager.Get("Abyss Vomit Glob") as GameObject,
                 spawnPoint = gameObject,
-                position = Vector3.up * 2,
+                position = _mouthOffset,
                 frequency = 0.08f,
                 spawnMin = 1,
                 spawnMax = 1,
@@ -361,7 +474,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
             new FlingObjectsFromGlobalPoolVelTime {
                 gameObject = AssetManager.Get("Abyss Vomit Glob") as GameObject,
                 spawnPoint = gameObject,
-                position = Vector3.up * 2,
+                position = _mouthOffset,
                 frequency = 0.08f,
                 spawnMin = 1,
                 spawnMax = 1,
@@ -433,6 +546,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         changeModePauseState.AddActions(
             new Wait {
                 time = 0.5f,
+                finishEvent = FinishedEvent,
             }
         );
         checkCanChangeModeState.AddTransition(FinishedEventName, changeModePauseState.Name);
