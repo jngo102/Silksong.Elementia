@@ -22,7 +22,6 @@ internal static class AssetManager
         ("Dock_13", "lava haze"),
         ("Dock_13", "lava_set"),
         ("localpoolprefabs_assets_areadocks", "Assets/Prefabs/Enemies/Projectiles/DF Bomb Rock.prefab"),
-        // ("localpoolprefabs_assets_areadocks", "Assets/Prefabs/Enemies/Projectiles/DF Lava Rock.prefab"),
         
         ("localpoolprefabs_assets_areadust", "Assets/Prefabs/Hornet Enemies/Chef Maggot Blob.prefab"),
         ("Shadow_28", "Audio Swamp Water"),
@@ -111,6 +110,16 @@ internal static class AssetManager
                 foreach (var damageEnemies in gameObject.GetComponentsInChildren<DamageEnemies>(true))
                 {
                     damageEnemies.enabled = false;
+                }
+                break;
+            case "lava_set":
+                foreach (string childName in (string[]) [
+                    "LavaBase (1)",
+                    "LavaTop (1)",
+                    "LavaBase (2)",
+                ])
+                {
+                    Object.Destroy(gameObject.transform.Find(childName).gameObject);
                 }
                 break;
             case "Surface Water Region (3)":

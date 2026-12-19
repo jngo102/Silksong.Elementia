@@ -18,7 +18,7 @@
 
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <RepositoryUrl>https://github.com/JngoCreates/Elementia</RepositoryUrl>
+    <RepositoryUrl>https://git.gay/jngo/Elementia</RepositoryUrl>
   </PropertyGroup>
   <PropertyGroup>
     <NeutralLanguage>EN</NeutralLanguage>

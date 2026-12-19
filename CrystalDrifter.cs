@@ -101,7 +101,7 @@ public class CrystalDrifter : MonoBehaviour
             new AnimatePositionBy {
                 gameObject = ownerDefault,
                 shiftBy = new Vector3(0, -ShiftY, -ShiftZ),
-                time = 0.75f,
+                time = 0.5f,
                 speed = noneFloatVar,
                 delay = noneFloatVar,
                 easeType = EaseFsmAction.EaseType.easeOutSine,
@@ -143,7 +143,7 @@ public class CrystalDrifter : MonoBehaviour
             },
             new WaitRandom {
                 timeMin = 0,
-                timeMax = 0.2f,
+                timeMax = 0.25f,
                 finishEvent = FsmEvent.Finished,
                 realTime = false,
             }
@@ -177,6 +177,7 @@ public class CrystalDrifter : MonoBehaviour
         flyInReadyState.AddTransition(SummonEventName, setSummonedState.Name);
         
         var spikeBreakState = ctrlFSM.GetState("Spike Break");
+        spikeBreakState.GetFirstActionOfType<Wait>().time.Value = 1;
         spikeBreakState.ChangeTransition(FsmEvent.Finished.Name, flyInReadyState.Name);
 
         ctrlFSM.AddGlobalTransition("SUMMONABLE", flyInReadyState.Name);
