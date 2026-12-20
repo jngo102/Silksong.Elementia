@@ -46,6 +46,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private void ModifyBlueAngelControlFSM()
     {
         AddElementalCommon();
+        AddElectricAttacks();
         AddIceAttacks();
         AddMagmaAttacks();
         AddMuckAttacks();
@@ -125,6 +126,87 @@ internal class BlueAngelFSMManager : MonoBehaviour
             lastState.AddTransition(FinishedEventName, "Recover");   
         }
     }
+    
+    private void AddElectricAttacks()
+    {
+        FsmGameObject currentZapObjVar = _controlFSM.AddGameObjectVariable("Current Zap");
+        
+        FsmInt zapIndexIntVar = _controlFSM.AddIntVariable("Zap Index");
+        FsmInt numZapsIntVar = _controlFSM.AddIntVariable("Num Zaps Int");
+
+        var restartEvent = new FsmEvent("RESTART");
+        
+        FsmState getNumZapsState = _controlFSM.AddState("Get Num Zaps");
+        getNumZapsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
+        var arenaModifier = FindFirstObjectByType<BlueAngelArenaModifier>();
+        getNumZapsState.AddActions(
+            new GetChildCount {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = arenaModifier.JellyZapParent,
+                },
+                storeResult = numZapsIntVar,
+            }
+        );
+        
+        FsmState resetZapsState = _controlFSM.CopyState("Cast", "Reset Zaps");
+        resetZapsState.Position = new Rect(getNumZapsState.Position.position + Vector2.up * 100, getNumZapsState.Position.size);
+        resetZapsState.GetAction<Wait>(2)?.time = 0.5f;
+        resetZapsState.AddActions(
+            new SetIntValue {
+                intVariable = zapIndexIntVar,
+                intValue = 0,
+                everyFrame = false,
+            }
+        );
+        getNumZapsState.AddTransition(FinishedEventName, resetZapsState.Name);
+
+        FsmState startZapState = _controlFSM.AddState("Start Zap");
+        startZapState.Position = new Rect(resetZapsState.Position.position + Vector2.up * 100, resetZapsState.Position.size);
+        startZapState.AddActions(
+            new GetChildNum {
+                gameObject = new FsmOwnerDefault { 
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = arenaModifier.JellyZapParent,
+                },
+                childIndex = zapIndexIntVar,
+                store = currentZapObjVar,
+            },
+            new ActivateGameObject {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = currentZapObjVar,
+                },
+                activate = true,
+                recursive = false,
+                resetOnExit = false,
+                everyFrame = false,
+            },
+            new IntAdd {
+                intVariable = zapIndexIntVar,
+                add = 1,
+                everyFrame = false,
+            }
+        );
+        resetZapsState.ChangeTransition(FinishedEventName, startZapState.Name);
+        
+        FsmState checkZapAgainState = _controlFSM.AddState("Check Zap Again");
+        checkZapAgainState.Position = new Rect(startZapState.Position.position + Vector2.up * 100, startZapState.Position.size);
+        checkZapAgainState.AddActions(
+            new IntCompare {
+                integer1 = zapIndexIntVar,
+                integer2 = numZapsIntVar,
+                greaterThan = FinishedEvent,
+                equal = FinishedEvent,
+                lessThan = restartEvent,
+                everyFrame = false,
+            }
+        );
+        checkZapAgainState.AddTransition(restartEvent.Name, startZapState.Name);
+        startZapState.AddTransition(FinishedEventName, checkZapAgainState.Name);
+
+        AddElementalAttack(AngelMode.Electric, getNumZapsState, checkZapAgainState);
+    }
 
     private void AddIceAttacks()
     {
@@ -143,7 +225,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         var resummonEvent = new FsmEvent("RESUMMON");
         
         FsmState summonResetState = _controlFSM.CopyState("Cast", "Summon Reset");
-        summonResetState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
+        summonResetState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-100, 300), CheckAngelModeStateRect.size);
         summonResetState.RemoveAction(2);
         summonResetState.AddActions(
             new SetIntValue {
@@ -217,7 +299,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private void AddMagmaAttacks()
     {
         FsmState throwBombsState = _controlFSM.CopyState("Cast", "Throw Bombs");
-        throwBombsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-100, 300), CheckAngelModeStateRect.size);
+        throwBombsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(100, 300), CheckAngelModeStateRect.size);
         throwBombsState.GetAction<Wait>(2)?.time = 0.5f;
         throwBombsState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
@@ -272,7 +354,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         var rethrowEvent = new FsmEvent("RETHROW");
         
         FsmState startThrowMaggotBlobsState = _controlFSM.CopyState("Cast", "Start Throw Maggot Blobs");
-        startThrowMaggotBlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(100, 300), CheckAngelModeStateRect.size + Vector2.right * 50);
+        startThrowMaggotBlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(300, 300), CheckAngelModeStateRect.size + Vector2.right * 50);
         // Remove Wait action
         startThrowMaggotBlobsState.RemoveAction(2);
         startThrowMaggotBlobsState.AddActions(
@@ -409,7 +491,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private void AddPlasmiumAttacks()
     {
         FsmState throwLifebloodState = _controlFSM.CopyState("Cast", "Throw Lifeblood");
-        throwLifebloodState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(300, 300), CheckAngelModeStateRect.size);
+        throwLifebloodState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(500, 300), CheckAngelModeStateRect.size);
         throwLifebloodState.GetAction<Wait>(2)?.time = 0.5f;
         throwLifebloodState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
@@ -450,7 +532,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private void AddVoidAttacks()
     {
         FsmState throwGlobsState = _controlFSM.CopyState("Cast", "Throw Abyss Globs");
-        throwGlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(500, 300), CheckAngelModeStateRect.size);
+        throwGlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(700, 300), CheckAngelModeStateRect.size);
         throwGlobsState.AddActions(
             new Wait {
                 time = 0.5f,

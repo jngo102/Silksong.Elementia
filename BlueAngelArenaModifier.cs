@@ -18,6 +18,162 @@ internal class BlueAngelArenaModifier : MonoBehaviour
 
     private const float ArenaSlideOffset = 8;
 
+    private struct ZapClusterInfo
+    {
+        internal Vector3 position;
+        internal CoralInfo[] coralInfos;
+    }
+    
+    private struct CoralInfo
+    {
+        internal int coralIndex;
+        internal Vector3 position;
+        internal float rotationZ;
+        internal Vector3 scale;
+    }
+
+    private struct ZapGrassOffset
+    {
+        internal Vector3 localPosition;
+        internal float rotationZ;
+    }
+    
+    private static ZapClusterInfo[] _zapClusterInfos = [
+        new ZapClusterInfo {
+            position = new Vector3(24, 7.5f, 0),
+            coralInfos = [
+                new CoralInfo {
+                    coralIndex = 2,
+                    position = new Vector3(18.652f, 8.044f, 0.153f),
+                    rotationZ = 60.016f,
+                    scale = new Vector3(-1.056f, 1.056f, 1.056f),
+                },
+                new CoralInfo {
+                    coralIndex = 1,
+                    position = new Vector3(20.717f, 7.196f, -0.241f),
+                    rotationZ = 315,
+                    scale = Vector3.one * 1.052f,
+                },
+                new CoralInfo {
+                    coralIndex = 2,
+                    position = new Vector3(20.845f, 7.615f, 0.131f),
+                    rotationZ = 307.039f,
+                    scale = Vector3.one * 0.972f,
+                },
+                new CoralInfo {
+                    coralIndex = 2,
+                    position = new Vector3(23.644f, 7.18f, 0.182f),
+                    rotationZ = 294.753f,
+                    scale = Vector3.one * 0.972f,
+                },
+                new CoralInfo {
+                    coralIndex = 0,
+                    position = new Vector3(25.174f, 6.933f, -1.3f),
+                    rotationZ = 333.776f,
+                    scale = Vector3.one * 1.028f,
+                },
+                new CoralInfo {
+                    coralIndex = 1,
+                    position = new Vector3(26.804f, 6.787f, -0.325f),
+                    rotationZ = 336.782f,
+                    scale = Vector3.one * 1.056f,
+                },
+            ],
+        },
+        new ZapClusterInfo {
+            position = new Vector3(32, 7.5f, 0),
+            coralInfos = [
+                new CoralInfo {
+                    coralIndex = 2,
+                    position = new Vector3(29.982f, 7.065f, -0.691f),
+                    rotationZ = 63.786f,
+                    scale = new Vector3(-1.028f, 1.028f, 1.028f),
+                },
+                new CoralInfo {
+                    coralIndex = 0,
+                    position = new Vector3(31.494f, 7.189f, -0.993f),
+                    rotationZ = 47.533f,
+                    scale = new Vector3(-0.972f, 0.972f, 0.972f),
+                },
+                new CoralInfo {
+                    coralIndex = 1,
+                    position = new Vector3(33.4f, 7.096f, -1.28f),
+                    rotationZ = 323.956f,
+                    scale = Vector3.one * 0.972f,
+                },
+            ],
+        },
+        new ZapClusterInfo {
+            position = new Vector3(38, 7.5f, 0),
+            coralInfos = [
+                new CoralInfo {
+                    coralIndex = 2,
+                    position = new Vector3(36.853f, 6.853f, -0.749f),
+                    rotationZ = 65.247f,
+                    scale = new Vector3(-1.083f, 1.083f, 1.083f),
+                },
+                new CoralInfo {
+                    coralIndex = 0,
+                    position = new Vector3(38.932f, 6.864f, -0.993f),
+                    rotationZ = 344.227f,
+                    scale = Vector3.one * 0.944f,
+                },
+                new CoralInfo {
+                    coralIndex = 1,
+                    position = new Vector3(40.625f, 6.745f, -1.387f),
+                    rotationZ = 324.753f,
+                    scale = Vector3.one * 1.156f,
+                },
+            ],
+        },
+        new ZapClusterInfo {
+            position = new Vector3(46, 7.5f, 0),
+            coralInfos = [
+                new CoralInfo {
+                    coralIndex = 1,
+                    position = new Vector3(44.624f, 6.965f, -0.636f),
+                    rotationZ = 31.644f,
+                    scale = new Vector3(-0.972f, 0.972f, 0.972f),
+                },
+                new CoralInfo {
+                    coralIndex = 1,
+                    position = new Vector3(48.072f, 7.258f, -1.387f),
+                    rotationZ = 345.773f,
+                    scale = Vector3.one * 1.056f,
+                },
+                new CoralInfo {
+                    coralIndex = 2,
+                    position = new Vector3(48.125f, 7.692f, -0.271f),
+                    rotationZ = 355.052f,
+                    scale = Vector3.one * 0.944f,
+                },
+            ],
+        },
+    ];
+    private static string[] _coralPrefabNames = [
+        "pink-coral_set_0003_1 (3)",
+        "pink-coral_set_0003_1 (2)",
+        "pink-coral_set_0003_1 (4)",
+    ];
+    private static ZapGrassOffset[][] _zapGrassOffsets = [
+        [
+            new ZapGrassOffset { localPosition = new Vector2(-1.2f, -0.719f), rotationZ = 220.0f },
+            new ZapGrassOffset { localPosition = new Vector2(.976f, 0.707f), rotationZ = 200.0f },
+        ],
+        [
+            new ZapGrassOffset { localPosition = new Vector2(-1.728f, -0.286f), rotationZ = 230.0f },
+            new ZapGrassOffset { localPosition = new Vector2(-0.412f, -0.206f), rotationZ = 220.0f },
+            new ZapGrassOffset { localPosition = new Vector2(0.324f, 0.738f), rotationZ = 200.0f },
+            new ZapGrassOffset { localPosition = new Vector2(1.169f, 1.614f), rotationZ = 180.0f },
+        ],
+        [
+            new ZapGrassOffset { localPosition = new Vector2(-0.878f, 0.146f), rotationZ = 240.0f },
+            new ZapGrassOffset { localPosition = new Vector2(0.243f, 0.995f), rotationZ = 205.0f },
+        ]
+    ];
+    private const int NumJellyZaps = 6;
+    internal GameObject JellyZapParent;
+
     private const int NumDrifters = 4;
     internal GameObject DriftersParent;
     private FrostSpeedProfile _frostSpeedProfile;
@@ -25,6 +181,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private static string LavaDeathEventName => HeroController.instance.lavaDeathPrefab.LocateMyFSM("Knight Acid Death")
         .GetAction<SendEventToRegister>("Effects", 6)!.eventName.Value;
     private const string AbyssDamageEventName = "ABYSS DAMAGE";
+    private const string ZapDamageEventName = "ZAP DAMAGE";
     private static float HazardRespawnClipDuration => HeroController.instance.GetComponent<tk2dSpriteAnimator>().GetClipByName("Hazard Respawn").Duration;
 
     private const int MaxMaggots = 24;
@@ -44,11 +201,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         yield return new WaitUntil(() => AssetManager.IsLoaded);
 
         ModifyExistingArena();
-        
-        AddPlasmiumArena();
+
+        AddElectricArena();
         AddIceArena();
         AddMagmaArena();
         AddMuckArena();
+        AddPlasmiumArena();
         AddVoidArena();
     }
 
@@ -159,6 +317,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         
          FsmState checkNextDropPlatState = platCtrlFSM.AddState("Check Next Drop Plat State");
          checkNextDropPlatState.Position = new Rect(inactiveState.Position.position + Vector2.right * 800, new Vector2(inactiveState.Position.width * 1.5f, inactiveState.Position.height));
+         
          checkNextDropPlatState.AddActions(
              new SetBoolValue {
                  boolVariable = keepFloatingAfterRespawnBoolVar,
@@ -241,6 +400,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             }
         );
         respawnGraceWaitState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        respawnGraceWaitState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         respawnGraceWaitState.AddTransition(LavaDeathEventName, setRespawnState.Name);
         setRespawnState.AddTransition(FsmEvent.Finished.Name, respawnGraceWaitState.Name);
         
@@ -289,6 +449,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         );
         sinkAnticState.AddTransition(FsmEvent.Finished.Name, splashAwayState.Name);
         sinkAnticState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        sinkAnticState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         sinkAnticState.AddTransition(LavaDeathEventName, setRespawnState.Name);
         checkShouldSinkState.AddTransition(sinkEvent.Name, sinkAnticState.Name);
         
@@ -319,6 +480,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             }
         );
         dropState.AddTransition(AbyssDamageEventName, breakFallingPlatState.Name);
+        dropState.AddTransition(ZapDamageEventName, breakFallingPlatState.Name);
         dropState.AddTransition(LavaDeathEventName, breakFallingPlatState.Name);
         breakFallingPlatState.AddTransition(FsmEvent.Finished.Name, checkNextDropPlatState.Name);
         
@@ -327,6 +489,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         inactiveState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
         splashState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
         splashAwayState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
+        
+        dropAnticState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
+        dropAnticAndSinkState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
+        inactiveState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
+        splashState.AddTransition(ZapDamageEventName, setRespawnState.Name);
+        splashAwayState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
         
         dropAnticState.AddTransition(LavaDeathEventName, checkNextDropPlatState.Name);
         dropAnticAndSinkState.AddTransition(LavaDeathEventName, checkNextDropPlatState.Name);
@@ -344,7 +512,97 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         0);
         
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, AbyssDamageEventName));
+        EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, ZapDamageEventName));
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, LavaDeathEventName));
+    }
+
+    private void AddElectricArena()
+    {
+        var electricParent = new GameObject("Electric Parent");
+        
+        Instantiate(GameObject.Find("Surface Water Region Control"), electricParent.transform);
+
+        #region Zap grass setup
+        var audioZapAtmos = Instantiate(AssetManager.Get("Audio Zap Atmos"), electricParent.transform) as GameObject;
+        audioZapAtmos.transform.position = new Vector2(36, 4);
+
+        var zapGrassClusterPrefab = AssetManager.Get("Zap Grass Cluster (1)") as GameObject;
+        var zapGrassPrefab = AssetManager.Get("Grass L") as GameObject;
+        
+        foreach (ZapClusterInfo zapClusterInfo in _zapClusterInfos)
+        {
+            var zapGrassClusterObj = Instantiate(zapGrassClusterPrefab, electricParent.transform);
+            zapGrassClusterObj.transform.position = zapClusterInfo.position;
+            var zapGrassCluster = zapGrassClusterObj.GetComponent<ZapGrassCluster>();
+            // Destroy existing grass so we can instantiate and position our own
+            Transform[] grassParents = [zapGrassCluster.grassL, zapGrassCluster.grassR];
+            foreach (Transform grassParent in grassParents)
+            {
+                foreach (Transform childGrass in grassParent)
+                {
+                    Destroy(childGrass.gameObject);
+                }
+            }
+            
+            foreach (var coralInfo in zapClusterInfo.coralInfos)
+            {
+                string coralPrefabName = _coralPrefabNames[coralInfo.coralIndex];
+                var pinkCoral = Instantiate(AssetManager.Get(coralPrefabName), electricParent.transform) as GameObject;
+                pinkCoral.transform.position = coralInfo.position;
+                pinkCoral.transform.SetRotationZ(coralInfo.rotationZ);
+                pinkCoral.transform.localScale = coralInfo.scale;
+                foreach (var grassOffset in _zapGrassOffsets[coralInfo.coralIndex]) {
+                    var zapGrassObj = Instantiate(zapGrassPrefab, pinkCoral.transform);
+                    zapGrassObj.transform.SetLocalPositionAndRotation(grassOffset.localPosition, Quaternion.identity);
+                    var grassParent = grassParents[Random.Range(0, grassParents.Length - 1)];
+                    zapGrassObj.transform.SetLocalRotation2D(grassOffset.rotationZ);
+                    zapGrassObj.transform.SetParent(grassParent, true);
+                }
+            }
+        }
+        
+        Instantiate(AssetManager.Get("Zap Death Pool"), electricParent.transform);
+        var zapHazardCollider =  Instantiate(AssetManager.Get("Zap Hazard Collider"), electricParent.transform) as GameObject;
+        zapHazardCollider.transform.SetPosition2D(ArenaInfo.CenterX, ArenaInfo.BottomY + 4);
+        zapHazardCollider.transform.SetScaleMatching(1);
+        zapHazardCollider.transform.SetRotationZ(0);
+        var hazardCol = zapHazardCollider.GetComponent<PolygonCollider2D>();
+        hazardCol.points = [
+            new Vector2(-16, -4),
+            new Vector2(-16, -8),
+            new Vector2(20, -8),
+            new Vector2(20, -4),
+            new Vector2(12, -5),
+            new Vector2(-10, -5),
+        ];
+
+        void SendZapDamageEvent()
+        {
+            EventRegister.SendEvent(ZapDamageEventName);
+        }
+        
+        zapHazardCollider.GetComponent<DamageHero>().OnDamagedHero.AddListener(SendZapDamageEvent);
+        #endregion
+        
+        #region Mega jelly zap setup
+        JellyZapParent = new GameObject("Jelly Zap Parent");
+        JellyZapParent.transform.SetParent(electricParent.transform);
+        var megaJellyZapPrefab = AssetManager.Get("Mega Jelly Zap") as GameObject;
+        float startX = ArenaInfo.LeftX + 4;
+        float endX = ArenaInfo.RightX - 4;
+        float startY = ArenaInfo.BottomY + 3;
+        float endY = ArenaInfo.TopY - 8;
+        float deltaX = (endX - startX) / (NumJellyZaps - 1);
+        for (int i = 0; i < NumJellyZaps; i++)
+        {
+            float posX = startX + i * deltaX;
+            float posY = i % 2 == 0 ? startY : endY;
+            var megaJellyZap = Instantiate(megaJellyZapPrefab, JellyZapParent.transform) as GameObject;
+            megaJellyZap?.transform.SetPosition2D(posX, posY);
+        }
+        #endregion
+        
+        AddElementalArena(AngelMode.Electric, electricParent);
     }
 
     private void AddIceArena()
@@ -364,7 +622,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         float endX = ArenaInfo.RightX - 4;
         float startY = ArenaInfo.BottomY + 3;
         float endY = ArenaInfo.TopY - 8;
-        float deltaX = (endX - startX) / NumDrifters; 
+        float deltaX = (endX - startX) / (NumDrifters - 1);
         for (int i = 0; i < NumDrifters; i++)
         {
             float posX = startX + i * deltaX;

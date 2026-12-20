@@ -8,11 +8,12 @@ namespace Elementia;
 
 internal enum AngelMode
 {
+    Electric,
     Ice,
     Magma,
     Muck,
     Plasmium,
-    Void
+    Void,
 }
 
 internal struct ModeShaderParameters
@@ -37,11 +38,13 @@ internal class AngelModeManager : MonoBehaviour
     ];
     
     private static Dictionary<AngelMode, ModeShaderParameters> _modeColorMap = new() {
+        [AngelMode.Electric] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.25f },   // Pink
         [AngelMode.Ice] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.1f },        // Deep Blue
         [AngelMode.Magma] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.55f },     // Orange
         [AngelMode.Muck] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.25f, Contrast = 1.0f, HueShift = 0.72f },     // Yellow-Green
         [AngelMode.Plasmium] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.0f },   // Teal
-        [AngelMode.Void] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 1.0f, Contrast = 1.0f, HueShift = 0.0f },       // Purple
+        [AngelMode.Void] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 1.0f, Contrast = 1.0f, HueShift = 0.0f },       // Gray
+        
     };
 
     private AngelMode _currentMode =  AngelMode.Plasmium;

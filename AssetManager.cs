@@ -14,6 +14,17 @@ namespace Elementia;
 internal static class AssetManager
 {
     private static (string, string)[] _assetList = [
+        ("Coral_29", "Audio Zap Atmos"),
+        ("Coral_29", "coral_zap_mounds (1)/coral_yellow_gas_mounds (32)/pink-coral_set_0003_1 (3)"),
+        ("Coral_29", "coral_zap_mounds (1)/coral_yellow_gas_mounds (33)/pink-coral_set_0003_1 (2)"),
+        ("Coral_29", "coral_zap_mounds (1)/coral_yellow_gas_mounds (32)/pink-coral_set_0003_1 (4)"),
+        ("Coral_29", "Boss Scene/Zap Clusters/Cluster 1/Mega Jelly Zap"),
+        ("Coral_29", "Zap Grass Cluster (1)"),
+        ("Coral_29", "coral_zap_mounds_shorter (2)/Zap Grass Cluster (22)/Grass L/Grass L"),
+        ("Coral_29", "Zap Worm Lightning"),
+        ("Coral_29", "Zap Hazard Parent/Zap Death Pool"),
+        ("Coral_29", "Zap Hazard Parent/Zap Hazard Collider"),
+        
         ("Peak_04", "Water"),
         ("Peak_04", "Crystal Drifter"),
         
