@@ -92,7 +92,7 @@ internal static class Patches
     [HarmonyPatch(typeof(tk2dSprite), nameof(tk2dSprite.Awake))]
     private static void CheckTk2D(tk2dSprite __instance)
     {
-        if (ColoredNames.Contains(__instance.name.Replace("(Clone)", "")))
+        if (ColoredNames.Contains(__instance.name.Replace("(Clone)", string.Empty)))
         {
             AddAngelModeColorModifier(__instance.gameObject);
         }

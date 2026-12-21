@@ -11,7 +11,10 @@ public class CrystalDrifter : MonoBehaviour
     private const float ShiftY = 10;
     private const float ShiftZ = 20;
 
+    private PlayMakerFSM _controlFSM;
+
     internal const string SummonEventName = "SUMMON";
+    private const string SummonableEventName = "SUMMONABLE";
     
     private void Awake()
     {
@@ -21,29 +24,29 @@ public class CrystalDrifter : MonoBehaviour
 
     private void ModifyControlFSM()
     {
-        PlayMakerFSM ctrlFSM = gameObject.LocateMyFSM("Control");
+        _controlFSM = gameObject.LocateMyFSM("Control");
 
         var spriteOwner = new FsmOwnerDefault {
             ownerOption = OwnerDefaultOption.SpecifyGameObject,
             gameObject = transform.Find("Sprite").gameObject,
         };
 
-        var noneFloatVar = new FsmFloat("") {
+        var noneFloatVar = new FsmFloat(string.Empty) {
             UseVariable = true,
         };
 
-        FsmGameObject ptBrokenObjVar = ctrlFSM.GetGameObjectVariable("Pt Broken");
-        FsmGameObject heroObjVar = ctrlFSM.AddGameObjectVariable("Hero");
+        FsmGameObject ptBrokenObjVar = _controlFSM.GetGameObjectVariable("Pt Broken");
+        FsmGameObject heroObjVar = _controlFSM.AddGameObjectVariable("Hero");
 
-        FsmVector2 initialPosVec2Var = ctrlFSM.AddVector2Variable("Initial Pos");
+        FsmVector2 initialPosVec2Var = _controlFSM.AddVector2Variable("Initial Pos");
         initialPosVec2Var.Value = transform.position;
-        FsmVector2 summonPosVec2Var = ctrlFSM.AddVector2Variable("Summon Pos");
+        FsmVector2 summonPosVec2Var = _controlFSM.AddVector2Variable("Summon Pos");
         
-        FsmState anticState = ctrlFSM.GetState("Antic");
+        FsmState anticState = _controlFSM.GetState("Antic")!;
 
         var ownerDefault = new FsmOwnerDefault();
         
-        FsmState activateState = ctrlFSM.AddState("Activate");
+        FsmState activateState = _controlFSM.AddState("Activate");
         activateState.Position = new Rect(anticState.Position.position + new Vector2(100, -100), anticState.Position.size); 
         activateState.AddActions(
             new SetCollider {
@@ -59,17 +62,17 @@ public class CrystalDrifter : MonoBehaviour
         );
         activateState.AddTransition(FsmEvent.Finished.Name, anticState.Name);
         
-        FsmState flyInState = ctrlFSM.AddState("Fly In");
+        FsmState flyInState = _controlFSM.AddState("Fly In");
         flyInState.Position = new Rect(activateState.Position.position + Vector2.down * 100, activateState.Position.size);
         flyInState.AddActions(
             new Tk2dPlayAnimation {
                 gameObject = spriteOwner,
-                animLibName = "",
+                animLibName = string.Empty,
                 clipName = "Fly",
             },
             new Translate {
                 gameObject = ownerDefault,
-                vector = new FsmVector3("") {
+                vector = new FsmVector3(string.Empty) {
                     UseVariable = true,
                 },
                 x = 0,
@@ -89,7 +92,7 @@ public class CrystalDrifter : MonoBehaviour
                 objectB = heroObjVar,
                 spriteFacesRight = false,
                 playNewAnimation = false,
-                newAnimationClip = "",
+                newAnimationClip = string.Empty,
                 resetFrame = false,
                 everyFrame = false,
                 pauseBetweenTurns = 0.5f,
@@ -117,7 +120,7 @@ public class CrystalDrifter : MonoBehaviour
         );
         flyInState.AddTransition(FsmEvent.Finished.Name, activateState.Name);
         
-        FsmState setSummonedState = ctrlFSM.AddState("Set Summoned");
+        FsmState setSummonedState = _controlFSM.AddState("Set Summoned");
         setSummonedState.Position = new Rect(flyInState.Position.position + Vector2.down * 100, flyInState.Position.size);
         setSummonedState.AddActions(
             new RandomVector2 {
@@ -149,7 +152,7 @@ public class CrystalDrifter : MonoBehaviour
             }
         );
         
-        FsmState flyInReadyState = ctrlFSM.AddState("Fly In Ready");
+        FsmState flyInReadyState = _controlFSM.AddState("Fly In Ready");
         flyInReadyState.Position = new Rect(setSummonedState.Position.position + Vector2.down * 100, setSummonedState.Position.size);
         flyInReadyState.AddActions(
             new SetMeshRenderer {
@@ -176,12 +179,15 @@ public class CrystalDrifter : MonoBehaviour
         setSummonedState.AddTransition(FsmEvent.Finished.Name, flyInState.Name);
         flyInReadyState.AddTransition(SummonEventName, setSummonedState.Name);
         
-        var spikeBreakState = ctrlFSM.GetState("Spike Break");
+        var spikeBreakState = _controlFSM.GetState("Spike Break");
         spikeBreakState.GetFirstActionOfType<Wait>().time.Value = 1;
         spikeBreakState.ChangeTransition(FsmEvent.Finished.Name, flyInReadyState.Name);
 
-        ctrlFSM.AddGlobalTransition("SUMMONABLE", flyInReadyState.Name);
-        
-        ctrlFSM.Fsm.StartState = flyInReadyState.Name;
+        _controlFSM.AddGlobalTransition(SummonableEventName, flyInReadyState.Name);
+    }
+
+    private void Start()
+    {
+        _controlFSM.SetState("Fly In Ready");
     }
 }

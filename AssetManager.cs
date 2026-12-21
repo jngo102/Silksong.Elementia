@@ -62,7 +62,7 @@ internal static class AssetManager
             {
                 Log.Debug($"Loading asset \"{assetPath}\" from bundle \"{containerName}\"");
                 var managedAsset = ManagedAsset<GameObject>.FromNonSceneAsset(assetPath, containerName);
-                string assetName = assetPath.Split('/').Last().Replace(".prefab", "");
+                string assetName = assetPath.Split('/').Last().Replace(".prefab", string.Empty);
                 _managedAssets[assetName] = managedAsset;
                 _assetsLoaded[assetName] = false;
             }
@@ -70,7 +70,7 @@ internal static class AssetManager
             {
                 Log.Debug($"Loading asset \"{assetPath}\" from scene \"{containerName}\"");
                 var managedAsset = ManagedAsset<GameObject>.FromSceneAsset(containerName, assetPath);
-                string assetName = assetPath.Split('/').Last().Replace(".prefab", "");
+                string assetName = assetPath.Split('/').Last().Replace(".prefab", string.Empty);
                 _managedAssets[assetName] = managedAsset;
                 _assetsLoaded[assetName] = false;
             }

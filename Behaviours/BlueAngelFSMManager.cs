@@ -13,10 +13,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private FsmEvent FinishedEvent => FsmEvent.Finished;
     private string FinishedEventName => FinishedEvent.Name;
     
-    private FsmOwnerDefault OwnerDefault => new FsmOwnerDefault {
-        ownerOption = OwnerDefaultOption.UseOwner,
-        gameObject = gameObject,
-    };
+    private FsmOwnerDefault OwnerDefault => new();
     private PlayMakerFSM _controlFSM => gameObject.LocateMyFSM("Control");
 
     private FsmState _checkAngelModeState;
@@ -102,6 +99,12 @@ internal class BlueAngelFSMManager : MonoBehaviour
         var lensGrabStatePos =  _controlFSM.GetState("Lens Grab")!.Position;
         _checkAngelModeState.Position = new Rect(lensGrabStatePos.position + Vector2.right * 200, lensGrabStatePos.size);
         _checkAngelModeState.AddActions(
+            new SendEventByName {
+                eventTarget = FsmEventTarget.Self,
+                sendEvent = "STOP HEATSEEKERS",
+                delay = 0,
+                everyFrame = false,
+            },
             new CheckAngelModeAction {
                 everyFrame = false,
             }
@@ -116,7 +119,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         var elementalEventName = mode.ToString().ToUpperInvariant();
         var elementalEvent = new FsmEvent(elementalEventName);
         _checkAngelModeState.AddTransition(elementalEventName, firstState.Name);
-        _checkAngelModeState.GetAction<CheckAngelModeAction>(0).modeEvents[mode] = elementalEvent;
+        _checkAngelModeState.GetFirstActionOfType<CheckAngelModeAction>()?.modeEvents[mode] = elementalEvent;
         if (lastState.HasTransition(_controlFSM.GetTransition(lastState.Name, FinishedEventName)))
         {
             lastState.ChangeTransition(FinishedEventName, "Recover");    
@@ -128,84 +131,18 @@ internal class BlueAngelFSMManager : MonoBehaviour
     }
     
     private void AddElectricAttacks()
-    {
-        FsmGameObject currentZapObjVar = _controlFSM.AddGameObjectVariable("Current Zap");
-        
-        FsmInt zapIndexIntVar = _controlFSM.AddIntVariable("Zap Index");
-        FsmInt numZapsIntVar = _controlFSM.AddIntVariable("Num Zaps Int");
-
-        var restartEvent = new FsmEvent("RESTART");
-        
-        FsmState getNumZapsState = _controlFSM.AddState("Get Num Zaps");
-        getNumZapsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
+    { 
+        FsmState startZapsState = _controlFSM.CopyState("Cast", "Start Zaps");
+        startZapsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
         var arenaModifier = FindFirstObjectByType<BlueAngelArenaModifier>();
-        getNumZapsState.AddActions(
-            new GetChildCount {
-                gameObject = new FsmOwnerDefault {
-                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
-                    gameObject = arenaModifier.JellyZapParent,
-                },
-                storeResult = numZapsIntVar,
-            }
-        );
-        
-        FsmState resetZapsState = _controlFSM.CopyState("Cast", "Reset Zaps");
-        resetZapsState.Position = new Rect(getNumZapsState.Position.position + Vector2.up * 100, getNumZapsState.Position.size);
-        resetZapsState.GetAction<Wait>(2)?.time = 0.5f;
-        resetZapsState.AddActions(
-            new SetIntValue {
-                intVariable = zapIndexIntVar,
-                intValue = 0,
-                everyFrame = false,
-            }
-        );
-        getNumZapsState.AddTransition(FinishedEventName, resetZapsState.Name);
-
-        FsmState startZapState = _controlFSM.AddState("Start Zap");
-        startZapState.Position = new Rect(resetZapsState.Position.position + Vector2.up * 100, resetZapsState.Position.size);
-        startZapState.AddActions(
-            new GetChildNum {
-                gameObject = new FsmOwnerDefault { 
-                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
-                    gameObject = arenaModifier.JellyZapParent,
-                },
-                childIndex = zapIndexIntVar,
-                store = currentZapObjVar,
-            },
-            new ActivateGameObject {
-                gameObject = new FsmOwnerDefault {
-                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
-                    gameObject = currentZapObjVar,
-                },
+        startZapsState.AddActions(
+            new HutongGames.PlayMaker.Actions.ActivateAllChildren {
+                gameObject = arenaModifier.JellyZapsParent,
                 activate = true,
-                recursive = false,
-                resetOnExit = false,
-                everyFrame = false,
-            },
-            new IntAdd {
-                intVariable = zapIndexIntVar,
-                add = 1,
-                everyFrame = false,
             }
         );
-        resetZapsState.ChangeTransition(FinishedEventName, startZapState.Name);
         
-        FsmState checkZapAgainState = _controlFSM.AddState("Check Zap Again");
-        checkZapAgainState.Position = new Rect(startZapState.Position.position + Vector2.up * 100, startZapState.Position.size);
-        checkZapAgainState.AddActions(
-            new IntCompare {
-                integer1 = zapIndexIntVar,
-                integer2 = numZapsIntVar,
-                greaterThan = FinishedEvent,
-                equal = FinishedEvent,
-                lessThan = restartEvent,
-                everyFrame = false,
-            }
-        );
-        checkZapAgainState.AddTransition(restartEvent.Name, startZapState.Name);
-        startZapState.AddTransition(FinishedEventName, checkZapAgainState.Name);
-
-        AddElementalAttack(AngelMode.Electric, getNumZapsState, checkZapAgainState);
+        AddElementalAttack(AngelMode.Electric, startZapsState, startZapsState);
     }
 
     private void AddIceAttacks()

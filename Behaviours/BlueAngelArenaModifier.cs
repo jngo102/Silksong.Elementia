@@ -172,7 +172,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         ]
     ];
     private const int NumJellyZaps = 6;
-    internal GameObject JellyZapParent;
+    internal GameObject JellyZapsParent;
 
     private const int NumDrifters = 4;
     internal GameObject DriftersParent;
@@ -184,9 +184,19 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private const string ZapDamageEventName = "ZAP DAMAGE";
     private static float HazardRespawnClipDuration => HeroController.instance.GetComponent<tk2dSpriteAnimator>().GetClipByName("Hazard Respawn").Duration;
 
-    private const int MaxMaggots = 24;
-    
-    private const int MaxTendrils = 16;
+    private static Vector3[] _maggotPositions = [
+        new Vector3(30.035f, 7.778f, 1.029f),
+        new Vector3(23.045f, 7.939f, 0.01f),
+        new Vector3(26.712f, 7.917f, -2.774f),
+        new Vector3(42.744f, 7.653f, 1.219f),
+        new Vector3(39.399f, 7.55f, -2.96f),
+        new Vector3(36.339f, 7.824f, -0.85f),
+        new Vector3(20.689f, 7.709f, -2.575f),
+        new Vector3(32.722f, 7.74f, -1.009f),
+        new Vector3(45.103f, 7.91f, 2.318f),
+        new Vector3(47.901f, 7.523f, 0.803f),
+        new Vector3(45.681f, 7.762f, -1.459f),
+    ];
 
     private AngelModeManager _angelModeManager;
 
@@ -585,19 +595,18 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         #endregion
         
         #region Mega jelly zap setup
-        JellyZapParent = new GameObject("Jelly Zap Parent");
-        JellyZapParent.transform.SetParent(electricParent.transform);
         var megaJellyZapPrefab = AssetManager.Get("Mega Jelly Zap") as GameObject;
         float startX = ArenaInfo.LeftX + 4;
         float endX = ArenaInfo.RightX - 4;
         float startY = ArenaInfo.BottomY + 3;
         float endY = ArenaInfo.TopY - 8;
+        JellyZapsParent = new GameObject("Jelly Zaps Parent");
         float deltaX = (endX - startX) / (NumJellyZaps - 1);
-        for (int i = 0; i < NumJellyZaps; i++)
+        for (int jellyZapIndex = 0; jellyZapIndex < NumJellyZaps; jellyZapIndex++)
         {
-            float posX = startX + i * deltaX;
-            float posY = i % 2 == 0 ? startY : endY;
-            var megaJellyZap = Instantiate(megaJellyZapPrefab, JellyZapParent.transform) as GameObject;
+            float posX = startX + jellyZapIndex * deltaX;
+            float posY = jellyZapIndex % 2 == 0 ? startY : endY;
+            var megaJellyZap = Instantiate(megaJellyZapPrefab, JellyZapsParent.transform);
             megaJellyZap?.transform.SetPosition2D(posX, posY);
         }
         #endregion
@@ -616,7 +625,6 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         _frostSpeedProfile.frostSpeed = 7;
 
         DriftersParent = new GameObject("Drifters Parent");
-        DriftersParent.transform.SetParent(iceParent.transform);
         var crystalDrifterPrefab = AssetManager.Get("Crystal Drifter");
         float startX = ArenaInfo.LeftX + 4;
         float endX = ArenaInfo.RightX - 4;
@@ -630,7 +638,6 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             var crystalDrifter = Instantiate(crystalDrifterPrefab, DriftersParent.transform) as GameObject;
             crystalDrifter?.transform.SetPosition2D(posX, posY);
             crystalDrifter?.AddComponent<CrystalDrifter>();
-            PlayMakerFSM.BroadcastEvent("SUMMONABLE");
         }
         
         AddElementalArena(AngelMode.Ice, iceParent);
@@ -666,49 +673,11 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         surfaceWaterRegionObj.transform.SetScaleX(0.25f);
         
         var swampMaggotsPrefab = AssetManager.Get("swamp_maggot_animated0000 (19)") as GameObject;
-        bool keepSpawningMaggots = true;
-        float minMaggotX = ArenaInfo.LeftX + 2;
-        float maxMaggotX = ArenaInfo.RightX - 2;
-        float minMaggotY = ArenaInfo.BottomY - 1;
-        float maxMaggotY = ArenaInfo.BottomY - 0.5f;
-        float minMaggotZ = -3;
-        float maxMaggotZ = 3;
-        var prevMaggotPosList = new List<Vector2>();
-        var nextMaggotPos = Vector3.zero;
-        do
+        foreach (Vector3 maggotPos in _maggotPositions)
         {
-            nextMaggotPos = new Vector3(Random.Range(minMaggotX, maxMaggotX), Random.Range(minMaggotY, maxMaggotY), Random.Range(minMaggotZ, maxMaggotZ));
-            
-            int iterations = 0;
-            while (true)
-            {
-                if (prevMaggotPosList.Count <= 0 || prevMaggotPosList.All(prevMaggotPos => Vector2.Distance(nextMaggotPos, prevMaggotPos) > 2))
-                {
-                    break;
-                }
-                nextMaggotPos = new Vector3(Random.Range(minMaggotX, maxMaggotX), Random.Range(minMaggotY, maxMaggotY), Random.Range(minMaggotZ, maxMaggotZ));
-                iterations++;
-                if (iterations >= 500)
-                {
-                    keepSpawningMaggots = false;
-                    break;
-                }
-            }
-
-            if (!keepSpawningMaggots)
-            {
-                break;
-            }
-            
-            var swampMaggotsObj = Instantiate(swampMaggotsPrefab, muckParent.transform);
-            swampMaggotsObj?.transform.position = nextMaggotPos;
-            prevMaggotPosList.Add(nextMaggotPos);
-
-            if (prevMaggotPosList.Count >= MaxMaggots)
-            {
-                break;
-            }
-        } while (keepSpawningMaggots);
+            var swampMaggots = Instantiate(swampMaggotsPrefab, muckParent.transform);
+            swampMaggots.transform.position = maggotPos;
+        }
 
         AddElementalArena(AngelMode.Muck, muckParent);
     }
@@ -735,54 +704,19 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     {
         var voidParent = new GameObject("Void Parent");
         var blackWaterObj = Instantiate(AssetManager.Get("abyss_black-water"), voidParent.transform) as GameObject;
-        blackWaterObj.transform.SetPosition2D(35.12f, 13.88f);
+        blackWaterObj?.transform.SetPosition2D(35.12f, 14.686f);
         var abyssWaterCtrlObj = Instantiate(AssetManager.Get("Abyss Water Control"), voidParent.transform) as GameObject;
-        abyssWaterCtrlObj.transform.position = new Vector2(0, 2.86f);
+        abyssWaterCtrlObj?.transform.position = new Vector2(0, 3.627f);
 
         var abyssTendrilPrefab = AssetManager.Get("Abyss Tendrils (3)") as GameObject;
         bool keepSpawningTendrils = true;
-        float minTendrilX = ArenaInfo.LeftX + 1;
-        float maxTendrilX = ArenaInfo.RightX - 1;
-        float minTendrilY = ArenaInfo.BottomY;
-        float maxTendrilY = ArenaInfo.BottomY - 0.5f;
-        float minTendrilZ = -0.5f;
-        float maxTendrilZ = 0.5f;
-        var prevTendrilPosList = new List<Vector2>();
-        var nextTendrilPos = Vector3.zero;
-        do
+        float minTendrilX = ArenaInfo.LeftX + 2;
+        float maxTendrilX = ArenaInfo.RightX - 2;
+        for (float tendrilX = minTendrilX; tendrilX <= maxTendrilX; tendrilX += 5)
         {
-            nextTendrilPos = new Vector3(Random.Range(minTendrilX, maxTendrilX), Random.Range(minTendrilY, maxTendrilY), Random.Range(minTendrilZ, maxTendrilZ));
-            
-            int iterations = 0;
-            while (true)
-            {
-                if (prevTendrilPosList.Count <= 0 || prevTendrilPosList.All(prevTendrilPos => Vector2.Distance(nextTendrilPos, prevTendrilPos) > 2))
-                {
-                    break;
-                }
-                nextTendrilPos = new Vector3(Random.Range(minTendrilX, maxTendrilX), Random.Range(minTendrilY, maxTendrilY), Random.Range(minTendrilZ, maxTendrilZ));
-                iterations++;
-                if (iterations >= 500)
-                {
-                    keepSpawningTendrils = false;
-                    break;
-                }
-            }
-
-            if (!keepSpawningTendrils)
-            {
-                break;
-            }
-            
             var abyssTendril = Instantiate(abyssTendrilPrefab, voidParent.transform);
-            abyssTendril?.transform.position = nextTendrilPos;
-            prevTendrilPosList.Add(nextTendrilPos);
-
-            if (prevTendrilPosList.Count >= MaxTendrils)
-            {
-                break;
-            }
-        } while (keepSpawningTendrils);
+            abyssTendril?.transform.position = new Vector3(tendrilX, 8.877f, -0.35f);
+        }
 
         Instantiate(AssetManager.Get("Abyss Tendril Hero Damager"), voidParent.transform);
         
