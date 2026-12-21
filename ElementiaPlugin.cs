@@ -1,5 +1,9 @@
+using System.Collections;
 using BepInEx;
 using HarmonyLib;
+using Silksong.AssetHelper.Core;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
 
 namespace Elementia;
 
@@ -21,6 +25,13 @@ public partial class ElementiaPlugin : BaseUnityPlugin
 
         Patches.Initialize();
         _harmony.PatchAll(typeof(Patches));
+    }
+
+    private IEnumerator Start()
+    {
+        yield return new WaitUntil(() => GameManager.instance);
+
+        StartCoroutine(AssetManager.Load());
     }
 
     private void OnDestroy()

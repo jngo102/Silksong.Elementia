@@ -21,7 +21,7 @@ internal static class AssetManager
         ("Coral_29", "Boss Scene/Zap Clusters/Cluster 1/Mega Jelly Zap"),
         ("Coral_29", "Zap Grass Cluster (1)"),
         ("Coral_29", "coral_zap_mounds_shorter (2)/Zap Grass Cluster (22)/Grass L/Grass L"),
-        ("Coral_29", "Zap Worm Lightning"),
+        // ("Coral_29", "Zap Worm Lightning"),
         ("Coral_29", "Zap Hazard Parent/Zap Death Pool"),
         ("Coral_29", "Zap Hazard Parent/Zap Hazard Collider"),
         
@@ -47,9 +47,15 @@ internal static class AssetManager
         ("Abyss_07", "Abyss Water Control"),
         ("Abyss_07", "abyss_black-water"),
         ("localpoolprefabs_assets_areaabyss", "Assets/Prefabs/Enemies/Abyss Attacks/Abyss Vomit Glob.prefab"),
+        
+        ("shaders_assets_all", "Assets/Shaders/Sprites-DefaultColorFlash.shader"),
+        
+        // ("fsmtemplates_assets_shared", "Assets/PlayMaker/Templates/hornet_multi_wounder.asset"),
     ];
 
-    private static Dictionary<string, ManagedAsset<GameObject>> _managedAssets = new();
+    private static Dictionary<string, ManagedAsset<GameObject>> _managedGameObjectAssets = new();
+    private static Dictionary<string, ManagedAsset<Shader>> _managedShaderAssets = new();
+    private static Dictionary<string, ManagedAsset<FsmTemplate>> _managedFsmTemplateAssets = new();
     private static Dictionary<string, bool> _assetsLoaded = new();
 
     internal static bool IsLoaded => _assetsLoaded.Count > 0 &&  _assetsLoaded.All(pair => pair.Value);
@@ -58,20 +64,34 @@ internal static class AssetManager
     {
         foreach ((string containerName, string assetPath) in _assetList)
         {
-            if (containerName.Contains("_assets_"))
+            string assetName = assetPath.Split('/').Last().Split('.').First();
+            if (containerName.Contains("assets"))
             {
-                Log.Debug($"Loading asset \"{assetPath}\" from bundle \"{containerName}\"");
-                var managedAsset = ManagedAsset<GameObject>.FromNonSceneAsset(assetPath, containerName);
-                string assetName = assetPath.Split('/').Last().Replace(".prefab", string.Empty);
-                _managedAssets[assetName] = managedAsset;
+                if (containerName.StartsWith("localpoolprefabs"))
+                {
+                    Log.Debug($"Loading GameObject \"{assetPath}\" from bundle \"{containerName}\"");
+                    var managedAsset = ManagedAsset<GameObject>.FromNonSceneAsset(assetPath, containerName);
+                    _managedGameObjectAssets[assetName] = managedAsset;
+                }
+                else if (containerName.StartsWith("shaders"))
+                {
+                    Log.Debug($"Loading Shader \"{assetPath}\" from bundle \"{containerName}\"");
+                    var managedAsset = ManagedAsset<Shader>.FromNonSceneAsset(assetPath, containerName);
+                    _managedShaderAssets[assetName] = managedAsset;
+                }
+                else if (containerName.StartsWith("fsmtemplates"))
+                {
+                    Log.Debug($"Loading FsmTemplate \"{assetPath}\" from bundle \"{containerName}\"");
+                    var managedAsset = ManagedAsset<FsmTemplate>.FromNonSceneAsset(assetPath, containerName);
+                    _managedFsmTemplateAssets[assetName] = managedAsset;
+                }
                 _assetsLoaded[assetName] = false;
             }
             else
             {
-                Log.Debug($"Loading asset \"{assetPath}\" from scene \"{containerName}\"");
+                Log.Debug($"Loading GameObject \"{assetPath}\" from scene \"{containerName}\"");
                 var managedAsset = ManagedAsset<GameObject>.FromSceneAsset(containerName, assetPath);
-                string assetName = assetPath.Split('/').Last().Replace(".prefab", string.Empty);
-                _managedAssets[assetName] = managedAsset;
+                _managedGameObjectAssets[assetName] = managedAsset;
                 _assetsLoaded[assetName] = false;
             }
         }
@@ -79,15 +99,27 @@ internal static class AssetManager
 
     internal static IEnumerator Load()
     {
-        foreach (var (assetName, managedAsset) in _managedAssets)
+        yield return new WaitFrameAndPaused();
+        
+        foreach (var (assetName, managedAsset) in _managedGameObjectAssets)
         {
             managedAsset.Load();
-            managedAsset.Handle.Completed += obj => OnLoadComplete(assetName, obj);
+            managedAsset.Handle.Completed += obj => OnGameObjectLoadComplete(assetName, obj);
+        }
+        foreach (var (assetName, managedAsset) in _managedShaderAssets)
+        {
+            managedAsset.Load();
+            managedAsset.Handle.Completed += _ =>  _assetsLoaded[assetName] = true;
+        }
+        foreach (var (assetName, managedAsset) in _managedFsmTemplateAssets)
+        {
+            managedAsset.Load();
+            managedAsset.Handle.Completed += _ =>  _assetsLoaded[assetName] = true;
         }
         
         yield return new WaitUntil(() =>
         {
-            foreach ((string assetName, var managedAsset) in _managedAssets)
+            foreach ((string assetName, var managedAsset) in _managedGameObjectAssets)
             {
                 if (!managedAsset.IsLoaded)
                 {
@@ -95,16 +127,43 @@ internal static class AssetManager
                 }
                 if (managedAsset.Handle.OperationException != null)
                 {
-                    Log.Error($"Failed to load \"{assetName}\":\t{managedAsset.Handle.OperationException}");
+                    Log.Error($"Failed to load GameObject \"{assetName}\":\t{managedAsset.Handle.OperationException}");
                     return false;
                 }
                 Log.Debug($"Loaded asset \"{assetName}\"");
             }
+            foreach ((string assetName, var managedAsset) in _managedShaderAssets)
+            {
+                if (!managedAsset.IsLoaded)
+                {
+                    return false;
+                }
+                if (managedAsset.Handle.OperationException != null)
+                {
+                    Log.Error($"Failed to load Shader \"{assetName}\":\t{managedAsset.Handle.OperationException}");
+                    return false;
+                }
+                Log.Debug($"Loaded asset \"{assetName}\"");
+            }
+            foreach ((string assetName, var managedAsset) in _managedFsmTemplateAssets)
+            {
+                if (!managedAsset.IsLoaded)
+                {
+                    return false;
+                }
+                if (managedAsset.Handle.OperationException != null)
+                {
+                    Log.Error($"Failed to load FsmTemplate \"{assetName}\":\t{managedAsset.Handle.OperationException}");
+                    return false;
+                }
+                Log.Debug($"Loaded asset \"{assetName}\"");
+            }
+
             return true;
         });
     }
 
-    private static void OnLoadComplete(string assetName, AsyncOperationHandle<GameObject> loadedObject)
+    private static void OnGameObjectLoadComplete(string assetName, AsyncOperationHandle<GameObject> loadedObject)
     {
         Log.Debug("Loaded asset " + assetName);
         var gameObject = loadedObject.Result;
@@ -147,27 +206,65 @@ internal static class AssetManager
         _assetsLoaded[assetName] = true;
     }
 
-    internal static Object Get(string assetName)
+    internal static T Get<T>(string assetName) where T : Object
     {
-        if (_managedAssets.TryGetValue(assetName, out var managedAsset))
-        {
-            var handle = managedAsset.Handle;
-            if (handle.OperationException != null)
+        if (typeof(T) == typeof(GameObject)) {
+            if (_managedGameObjectAssets.TryGetValue(assetName, out var managedAsset))
             {
-                throw handle.OperationException;
-            }
+                var handle = managedAsset.Handle;
+                if (handle.OperationException != null)
+                {
+                    throw handle.OperationException;
+                }
         
-            return handle.Result;   
+                return handle.Result as T;   
+            }            
+        } 
+        else if (typeof(T) == typeof(Shader))
+        {
+            if (_managedShaderAssets.TryGetValue(assetName, out var managedAsset))
+            {
+                var handle = managedAsset.Handle;
+                if (handle.OperationException != null)
+                {
+                    throw handle.OperationException;
+                }
+        
+                return handle.Result as T;   
+            }
+        }
+        else if (typeof(T) == typeof(FsmTemplate))
+        {
+            if (_managedFsmTemplateAssets.TryGetValue(assetName, out var managedAsset))
+            {
+                var handle = managedAsset.Handle;
+                if (handle.OperationException != null)
+                {
+                    throw handle.OperationException;
+                }
+        
+                return handle.Result as T;   
+            }
         }
         throw new NullReferenceException($"Asset \"{assetName}\" does not exist!");
     }
 
     internal static void Deinitialize()
     {
-        foreach (var (_, managedAsset) in _managedAssets)
+        foreach (var (_, managedAsset) in _managedGameObjectAssets)
         {
             managedAsset.Unload();
         }
-        _managedAssets.Clear();
+        _managedGameObjectAssets.Clear();
+        foreach (var (_, managedAsset) in _managedShaderAssets)
+        {
+            managedAsset.Unload();
+        }
+        _managedShaderAssets.Clear();
+        foreach (var (_, managedAsset) in _managedFsmTemplateAssets)
+        {
+            managedAsset.Unload();
+        }
+        _managedFsmTemplateAssets.Clear();
     }
 }

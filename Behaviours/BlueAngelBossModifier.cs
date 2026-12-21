@@ -19,6 +19,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private DamageHero _damageHero;
     private EnemyDeathEffects _enemyDeathEffects;
     private HealthManager _healthManager;
+    // private PlayMakerFSM _multiWounderFSM;
     private tk2dSprite _sprite;
     
     private void Awake()
@@ -40,8 +41,11 @@ internal class BlueAngelBossModifier : MonoBehaviour
         
         _healthManager = GetComponent<HealthManager>();
         _healthManager.hp = 500;
+        
+        // _multiWounderFSM = gameObject.AddComponent<PlayMakerFSM>();
+        // _multiWounderFSM.SetFsmTemplate(AssetManager.Get<FsmTemplate>("hornet_multi_wounder"));
 
-        _angelModeManager = FindFirstObjectByType<AngelModeManager>(FindObjectsInactive.Include);
+        _angelModeManager = FindFirstObjectByType<AngelModeManager>();
         _angelModeManager.ModeChange += ChangeMode;
     }
 
@@ -52,6 +56,10 @@ internal class BlueAngelBossModifier : MonoBehaviour
         
         switch (mode)
         {
+            case AngelMode.Electric:
+                _damageHero.hazardType = HazardType.ZAP;
+                // _multiWounderFSM.enabled = true;
+                break;
             case AngelMode.Magma:
                 _damageHero.damagePropertyFlags |= DamagePropertyFlags.Flame;
                 break;
@@ -67,9 +75,9 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private void ResetBlackThreadState()
     {
         _blackThreadState.StopAllCoroutines();
-        _blackThreadState.isThreaded = true;
-        _blackThreadState.ResetThreaded();
-        _blackThreadState.isThreaded = false;
+        // _blackThreadState.isThreaded = true;
+        // _blackThreadState.ResetThreaded();
+        // _blackThreadState.isThreaded = false;
         _audioLoopVoice.outputAudioMixerGroup = _originalAudioMixerGroup;
         _blackThreadState.SetBlackThreadAmount(0);
         _sprite.DisableKeyword("BLACKTHREAD");
@@ -78,8 +86,11 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private void ResetDamageHero()
     {
         _damageHero.damageDealt = 1;
+        _damageHero.hazardType = HazardType.ENEMY;
         _damageHero.damagePropertyFlags = DamagePropertyFlags.None;
         _damageHero.OnDamagedHero.RemoveListener(SetHeroMaggoted);
+
+        // _multiWounderFSM.enabled = false;
     }
 
     private void SetHeroMaggoted()

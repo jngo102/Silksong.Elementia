@@ -12,6 +12,8 @@ namespace Elementia;
 
 internal class BlueAngelArenaModifier : MonoBehaviour
 {
+    internal bool Ready { get; private set; }
+    
     private Dictionary<AngelMode, GameObject> _modeArenaMap = new();
 
     private HeroWaterController _waterController => HeroController.instance.GetComponent<HeroWaterController>();
@@ -218,6 +220,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         AddMuckArena();
         AddPlasmiumArena();
         AddVoidArena();
+
+        Ready = true;
     }
 
     internal void ChangeMode(AngelMode newMode)
@@ -533,11 +537,11 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         Instantiate(GameObject.Find("Surface Water Region Control"), electricParent.transform);
 
         #region Zap grass setup
-        var audioZapAtmos = Instantiate(AssetManager.Get("Audio Zap Atmos"), electricParent.transform) as GameObject;
+        var audioZapAtmos = Instantiate(AssetManager.Get<GameObject>("Audio Zap Atmos"), electricParent.transform);
         audioZapAtmos.transform.position = new Vector2(36, 4);
 
-        var zapGrassClusterPrefab = AssetManager.Get("Zap Grass Cluster (1)") as GameObject;
-        var zapGrassPrefab = AssetManager.Get("Grass L") as GameObject;
+        var zapGrassClusterPrefab = AssetManager.Get<GameObject>("Zap Grass Cluster (1)");
+        var zapGrassPrefab = AssetManager.Get<GameObject>("Grass L");
         
         foreach (ZapClusterInfo zapClusterInfo in _zapClusterInfos)
         {
@@ -557,7 +561,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             foreach (var coralInfo in zapClusterInfo.coralInfos)
             {
                 string coralPrefabName = _coralPrefabNames[coralInfo.coralIndex];
-                var pinkCoral = Instantiate(AssetManager.Get(coralPrefabName), electricParent.transform) as GameObject;
+                var pinkCoral = Instantiate(AssetManager.Get<GameObject>(coralPrefabName), electricParent.transform);
                 pinkCoral.transform.position = coralInfo.position;
                 pinkCoral.transform.SetRotationZ(coralInfo.rotationZ);
                 pinkCoral.transform.localScale = coralInfo.scale;
@@ -571,8 +575,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             }
         }
         
-        Instantiate(AssetManager.Get("Zap Death Pool"), electricParent.transform);
-        var zapHazardCollider =  Instantiate(AssetManager.Get("Zap Hazard Collider"), electricParent.transform) as GameObject;
+        Instantiate(AssetManager.Get<GameObject>("Zap Death Pool"), electricParent.transform);
+        var zapHazardCollider =  Instantiate(AssetManager.Get<GameObject>("Zap Hazard Collider"), electricParent.transform);
         zapHazardCollider.transform.SetPosition2D(ArenaInfo.CenterX, ArenaInfo.BottomY + 4);
         zapHazardCollider.transform.SetScaleMatching(1);
         zapHazardCollider.transform.SetRotationZ(0);
@@ -595,7 +599,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         #endregion
         
         #region Mega jelly zap setup
-        var megaJellyZapPrefab = AssetManager.Get("Mega Jelly Zap") as GameObject;
+        var megaJellyZapPrefab = AssetManager.Get<GameObject>("Mega Jelly Zap");
         float startX = ArenaInfo.LeftX + 4;
         float endX = ArenaInfo.RightX - 4;
         float startY = ArenaInfo.BottomY + 3;
@@ -617,7 +621,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private void AddIceArena()
     {
         var iceParent = new GameObject("Ice Parent");
-        var iceWater = Instantiate(AssetManager.Get("Water"), iceParent.transform) as GameObject;
+        var iceWater = Instantiate(AssetManager.Get<GameObject>("Water"), iceParent.transform);
         iceWater?.transform.position = new Vector3(-80, 54.38f, -6.64f);
         iceWater?.transform.Find("water_components_short_simple (1)").SetPosition3D(163.96f, 6.78f, 0.68f);
         
@@ -625,7 +629,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         _frostSpeedProfile.frostSpeed = 7;
 
         DriftersParent = new GameObject("Drifters Parent");
-        var crystalDrifterPrefab = AssetManager.Get("Crystal Drifter");
+        var crystalDrifterPrefab = AssetManager.Get<GameObject>("Crystal Drifter");
         float startX = ArenaInfo.LeftX + 4;
         float endX = ArenaInfo.RightX - 4;
         float startY = ArenaInfo.BottomY + 3;
@@ -635,10 +639,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         {
             float posX = startX + i * deltaX;
             float posY = i % 2 == 0 ? startY : endY;
-            var crystalDrifter = Instantiate(crystalDrifterPrefab, DriftersParent.transform) as GameObject;
+            var crystalDrifter = Instantiate(crystalDrifterPrefab, DriftersParent.transform);
             crystalDrifter?.transform.SetPosition2D(posX, posY);
             crystalDrifter?.AddComponent<CrystalDrifter>();
         }
+
+        Log.Info("CREATED DRIFTERS PARENT");
         
         AddElementalArena(AngelMode.Ice, iceParent);
     }
@@ -646,16 +652,16 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private void AddMagmaArena()
     {
         var magmaParent = new GameObject("Magma Parent");
-        var heatPlaneObj = Instantiate(AssetManager.Get("HeatPlane"), magmaParent.transform) as GameObject;
+        var heatPlaneObj = Instantiate(AssetManager.Get<GameObject>("HeatPlane"), magmaParent.transform);
         heatPlaneObj.transform.position = Vector2.zero;
-        var lavaBoxObj = Instantiate(AssetManager.Get("Lava Box"), magmaParent.transform) as GameObject;
+        var lavaBoxObj = Instantiate(AssetManager.Get<GameObject>("Lava Box"), magmaParent.transform);
         lavaBoxObj.transform.position = new Vector2(32.18f, 8.9f);
-        var lavaHaze = Instantiate(AssetManager.Get("lava haze"), magmaParent.transform) as GameObject;
+        var lavaHaze = Instantiate(AssetManager.Get<GameObject>("lava haze"), magmaParent.transform);
         lavaHaze.transform.position = new Vector2(32.18f, 8.9f);
         lavaHaze.transform.localScale = new Vector3(100, 2, 1);
         var lavaHazeRenderer = lavaHaze.GetComponent<SpriteRenderer>();
         lavaHazeRenderer.color = new Color(lavaHazeRenderer.color.r, lavaHazeRenderer.color.g, lavaHazeRenderer.color.b, 0.5f);
-        var lavaSet = Instantiate(AssetManager.Get("lava_set"), magmaParent.transform) as GameObject;
+        var lavaSet = Instantiate(AssetManager.Get<GameObject>("lava_set"), magmaParent.transform);
         lavaSet.transform.position = new Vector2(38.22f, 7.5f);
 
         AddElementalArena(AngelMode.Magma, magmaParent);
@@ -664,15 +670,15 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private void AddMuckArena()
     {
         var muckParent = new GameObject("Muck Parent");
-        var swampWaterSet = Instantiate(AssetManager.Get("swamp_water_set (8)"), muckParent.transform) as GameObject;
+        var swampWaterSet = Instantiate(AssetManager.Get<GameObject>("swamp_water_set (8)"), muckParent.transform);
         swampWaterSet.transform.position = new Vector3(34.33f, 8.3f, -3);
         swampWaterSet.transform.Find("acid_top_version_03_030 (18)").SetPosition3D(45.96f, 8.35f, -0.54f);
         swampWaterSet.transform.SetScaleX(1);
-        var surfaceWaterRegionObj = Instantiate(AssetManager.Get("Surface Water Region (3)"), muckParent.transform) as GameObject;
+        var surfaceWaterRegionObj = Instantiate(AssetManager.Get<GameObject>("Surface Water Region (3)"), muckParent.transform);
         surfaceWaterRegionObj.transform.SetPosition2D(36, 8.1f);
         surfaceWaterRegionObj.transform.SetScaleX(0.25f);
         
-        var swampMaggotsPrefab = AssetManager.Get("swamp_maggot_animated0000 (19)") as GameObject;
+        var swampMaggotsPrefab = AssetManager.Get<GameObject>("swamp_maggot_animated0000 (19)");
         foreach (Vector3 maggotPos in _maggotPositions)
         {
             var swampMaggots = Instantiate(swampMaggotsPrefab, muckParent.transform);
@@ -703,13 +709,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private void AddVoidArena()
     {
         var voidParent = new GameObject("Void Parent");
-        var blackWaterObj = Instantiate(AssetManager.Get("abyss_black-water"), voidParent.transform) as GameObject;
+        var blackWaterObj = Instantiate(AssetManager.Get<GameObject>("abyss_black-water"), voidParent.transform);
         blackWaterObj?.transform.SetPosition2D(35.12f, 14.686f);
-        var abyssWaterCtrlObj = Instantiate(AssetManager.Get("Abyss Water Control"), voidParent.transform) as GameObject;
+        var abyssWaterCtrlObj = Instantiate(AssetManager.Get<GameObject>("Abyss Water Control"), voidParent.transform);
         abyssWaterCtrlObj?.transform.position = new Vector2(0, 3.627f);
 
-        var abyssTendrilPrefab = AssetManager.Get("Abyss Tendrils (3)") as GameObject;
-        bool keepSpawningTendrils = true;
+        var abyssTendrilPrefab = AssetManager.Get<GameObject>("Abyss Tendrils (3)");
         float minTendrilX = ArenaInfo.LeftX + 2;
         float maxTendrilX = ArenaInfo.RightX - 2;
         for (float tendrilX = minTendrilX; tendrilX <= maxTendrilX; tendrilX += 5)
@@ -718,7 +723,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             abyssTendril?.transform.position = new Vector3(tendrilX, 8.877f, -0.35f);
         }
 
-        Instantiate(AssetManager.Get("Abyss Tendril Hero Damager"), voidParent.transform);
+        Instantiate(AssetManager.Get<GameObject>("Abyss Tendril Hero Damager"), voidParent.transform);
         
         AddElementalArena(AngelMode.Void, voidParent);
     }

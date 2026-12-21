@@ -18,6 +18,7 @@ internal enum AngelMode
 
 internal struct ModeShaderParameters
 {
+    internal Color Color;
     internal float Brightness;
     internal float Contrast;
     internal float Desaturation;
@@ -28,22 +29,23 @@ internal class AngelModeManager : MonoBehaviour
 {
     internal static Type[] ValidRendererTypes = [
         typeof(MeshRenderer),
-        typeof(SpriteRenderer)
+        typeof(SpriteRenderer),
     ];
     
     internal static string[] SupportedShaderNames = [
-        // "Sprites/Default",
+        "Custom/LavaBase",
+        "Sprites/Default",
         "Sprites/Default-ColorFlash",
         "Sprites/Screen",
     ];
     
     private static Dictionary<AngelMode, ModeShaderParameters> _modeColorMap = new() {
-        [AngelMode.Electric] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.25f },   // Pink
-        [AngelMode.Ice] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.1f },        // Deep Blue
-        [AngelMode.Magma] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.55f },     // Orange
-        [AngelMode.Muck] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.25f, Contrast = 1.0f, HueShift = 0.72f },     // Yellow-Green
-        [AngelMode.Plasmium] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.0f },   // Teal
-        [AngelMode.Void] = new ModeShaderParameters { Brightness = 1.0f, Desaturation = 1.0f, Contrast = 1.0f, HueShift = 0.0f },       // Gray
+        [AngelMode.Electric] = new ModeShaderParameters { Color = new Color(0.969f, 0.314f, 0.678f), Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.25f },   // Pink
+        [AngelMode.Ice] = new ModeShaderParameters { Color = new Color(0.0f, 0.0f, 1.0f), Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.1f },               // Deep Blue
+        [AngelMode.Magma] = new ModeShaderParameters { Color = new Color(0.699f, 0.335f, 0.057f), Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.55f },      // Orange
+        [AngelMode.Muck] = new ModeShaderParameters { Color = new Color(0.631f, 0.722f, 0.514f),Brightness = 1.0f, Desaturation = 0.25f, Contrast = 1.0f, HueShift = 0.72f },       // Yellow-Green
+        [AngelMode.Plasmium] = new ModeShaderParameters { Color = new Color(0.192f, 0.929f, 0.929f), Brightness = 1.0f, Desaturation = 0.0f, Contrast = 1.0f, HueShift = 0.0f },    // Teal
+        [AngelMode.Void] = new ModeShaderParameters { Color = new Color(0.5f, 0.5f, 0.5f), Brightness = 1.0f, Desaturation = 1.0f, Contrast = 1.0f, HueShift = 0.0f },              // Gray
         
     };
 
@@ -65,11 +67,13 @@ internal class AngelModeManager : MonoBehaviour
         }
     }
 
+    private Color _targetColor;
     private float _targetBrightness;
     private float _targetDesaturation;
     private float _targetContrast;
     private float _targetHueShift;
 
+    internal Color CurrentColor;
     internal float CurrentBrightness;
     internal float CurrentContrast;
     internal float CurrentDesaturation;
@@ -77,8 +81,6 @@ internal class AngelModeManager : MonoBehaviour
 
     internal event Action<AngelMode> ModeChange;
     internal event Action<ModeShaderParameters> ParamsChange;
-
-    internal Shader? ShaderWithKeywords;
 
     internal const float LerpDuration = 2;
     private float _colorLerpDelta = 1;
@@ -88,11 +90,6 @@ internal class AngelModeManager : MonoBehaviour
     private void Awake()
     {
         ChangeMode(CurrentMode);
-    }
-
-    private void Start()
-    {
-        ShaderWithKeywords = FindObjectsByType<Material>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID).FirstOrDefault(material => material.name.Contains("(using keywords)"))?.shader;
     }
     
     internal void ChangeMode(AngelMode mode)
@@ -130,12 +127,14 @@ internal class AngelModeManager : MonoBehaviour
         }
         
         _colorLerpDelta += Time.deltaTime / LerpDuration;
+        CurrentColor = Color.Lerp(CurrentColor, _targetColor, _colorLerpDelta);
         CurrentBrightness = Mathf.Lerp(CurrentBrightness, _targetBrightness, _colorLerpDelta);
         CurrentContrast = Mathf.Lerp(CurrentContrast, _targetContrast, _colorLerpDelta);
         CurrentDesaturation = Mathf.Lerp(CurrentDesaturation, _targetDesaturation, _colorLerpDelta);
         CurrentHueShift = Mathf.Lerp(CurrentHueShift, _targetHueShift, _colorLerpDelta);
         
         ParamsChange?.Invoke(new ModeShaderParameters {
+            Color = CurrentColor,
             Brightness = CurrentBrightness,
             Contrast = CurrentContrast,
             Desaturation =  CurrentDesaturation,

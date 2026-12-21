@@ -19,15 +19,15 @@ internal class BlueAngelFSMManager : MonoBehaviour
     private FsmState _checkAngelModeState;
     private Rect CheckAngelModeStateRect => _checkAngelModeState.Position;
 
+    private BlueAngelArenaModifier _arenaModifier;
+
     private Vector3 _mouthOffset = new Vector3(0, 3, -0.1f);
 
     private IEnumerator Start()
     {
-        if (!AssetManager.IsLoaded)
-        {
-            yield return AssetManager.Load();
-            yield return new WaitUntil(() => AssetManager.IsLoaded);
-        }
+        _arenaModifier = FindFirstObjectByType<BlueAngelArenaModifier>();
+        
+        yield return new WaitUntil(() => AssetManager.IsLoaded && _arenaModifier.Ready);
         
         RemoveStuns();
         ModifyBlueAngelControlFSM();
@@ -134,10 +134,9 @@ internal class BlueAngelFSMManager : MonoBehaviour
     { 
         FsmState startZapsState = _controlFSM.CopyState("Cast", "Start Zaps");
         startZapsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
-        var arenaModifier = FindFirstObjectByType<BlueAngelArenaModifier>();
         startZapsState.AddActions(
             new HutongGames.PlayMaker.Actions.ActivateAllChildren {
-                gameObject = arenaModifier.JellyZapsParent,
+                gameObject = _arenaModifier.JellyZapsParent,
                 activate = true,
             }
         );
@@ -153,8 +152,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
             gameObject = lastSummonedCrystalObjVar,
         };
         FsmGameObject driftersParentObjVar = _controlFSM.AddGameObjectVariable("Drifters Parent");
-        var arenaModifier = FindFirstObjectByType<BlueAngelArenaModifier>();
-        driftersParentObjVar.Value = arenaModifier.DriftersParent;
+        driftersParentObjVar.Value = _arenaModifier.DriftersParent;
         
         FsmInt summonCrystalsCountIntVar = _controlFSM.AddIntVariable("Summon Crystals Count");
         FsmInt numDriftersIntVar  = _controlFSM.AddIntVariable("Num Drifters");
@@ -240,7 +238,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         throwBombsState.GetAction<Wait>(2)?.time = 0.5f;
         throwBombsState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("DF Bomb Rock") as  GameObject,
+                gameObject = AssetManager.Get<GameObject>("DF Bomb Rock") as  GameObject,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 frequency = 0.2f,
@@ -255,7 +253,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 startDelay = 0,
             },
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("DF Bomb Rock") as  GameObject,
+                gameObject = AssetManager.Get<GameObject>("DF Bomb Rock") as  GameObject,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 frequency = 0.2f,
@@ -306,7 +304,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         throwMaggotBlobsState.Position = new Rect(startThrowMaggotBlobsState.Position.position + Vector2.up * 100, startThrowMaggotBlobsState.Position.size);
         throwMaggotBlobsState.AddActions(
             new SpawnObjectFromGlobalPool {
-                gameObject = AssetManager.Get("Chef Maggot Blob") as GameObject,
+                gameObject = AssetManager.Get<GameObject>("Chef Maggot Blob"),
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 rotation = Vector3.zero,
@@ -353,7 +351,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 lateUpdate = false,
             },
             new SpawnObjectFromGlobalPool {
-                gameObject = AssetManager.Get("Chef Maggot Blob") as GameObject,
+                gameObject = AssetManager.Get<GameObject>("Chef Maggot Blob"),
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 rotation = Vector3.zero,
@@ -432,7 +430,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         throwLifebloodState.GetAction<Wait>(2)?.time = 0.5f;
         throwLifebloodState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("Lifeblood Projectile") as GameObject,
+                gameObject = AssetManager.Get<GameObject>("Lifeblood Projectile"),
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 frequency = 0.08f,
@@ -447,7 +445,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 startDelay = 0,
             },
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("Lifeblood Projectile") as GameObject,
+                gameObject = AssetManager.Get<GameObject>("Lifeblood Projectile"),
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 frequency = 0.08f,
@@ -476,7 +474,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 finishEvent = FinishedEvent,
             },
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("Abyss Vomit Glob") as GameObject,
+                gameObject = AssetManager.Get<GameObject>("Abyss Vomit Glob"),
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 frequency = 0.08f,
@@ -491,7 +489,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 startDelay = 0,
             },
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get("Abyss Vomit Glob") as GameObject,
+                gameObject = AssetManager.Get<GameObject>("Abyss Vomit Glob"),
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 frequency = 0.08f,

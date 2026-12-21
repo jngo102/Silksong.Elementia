@@ -10,21 +10,75 @@ internal static class Patches
     private const string PlasmidiaBossSceneName = "Bay_Cave_10";
     
     private static readonly string[] ColoredNames = [
-        "angel",
-        "Angel_Lense_Grab",
-        "Angel_Lense_Grab B",
-        "Angel_Lense_Grab C",
         "Blue Angel",
-        "BlueAngel Heatseeker",
-        "BlueAngel Heatseeker Storm Variant",
-        "Corpse Blue Angel",
-        "Eye Flare",
-        "Eye Flare2",
+        "Dive Effect",
+        
+        "Angel_eye_beam0003",
+        
+        "haze2",
+        "haze2 (1)",
+        
+        #region RapidShot
+        "Base",
+        "Base (1)",
+        "Base (2)",
+        "Base (3)",
+        "Base (4)",
+        "Base (5)",
+        #endregion
+        
+        #region Lens Grab Attack
+        "circle1",
+        "circle2",
+        "circle3",
+        #endregion
+        
+        #region Lens Grab Cutscene
         "lense",
-        "lense_flare",
-        "Main Body",
-        "Main Body2",
-        "RapidShot Control",
+        "angel",
+        
+        "Eye_Flare",
+        "Eye_Flare2",
+        
+        "haze2 (6)",
+        "haze2 (5)",
+        "haze2 (2)",
+        
+        "flare_back",
+        "flare_front",
+        "dice_shield_effects_pyramid (5)",
+        "dice_shield_effects_pyramid (6)",
+        
+        "abyss_0007_blue_root_07",
+        "abyss_0007_blue_root_07 (2)",
+        "abyss_0007_blue_root_07 (4)",
+        "abyss_0007_blue_root_07 (6)",
+        "abyss_0007_blue_root_07 (8)",
+        "abyss_0007_blue_root_07 (10)",
+        "abyss_0007_blue_root_07 (12)",
+        "abyss_0007_blue_root_07 (17)",
+        "abyss_0007_blue_root_07 (27)",
+        "abyss_0007_blue_root_07 (28)",
+        "abyss_0007_blue_root_07 (19)",
+        "abyss_0007_blue_root_07 (21)",
+        "abyss_0007_blue_root_07 (23)",
+        "abyss_0007_blue_root_07 (25)",
+        "abyss_0007_blue_root_07 (14)",
+        "abyss_0007_blue_root_07 (1)",
+        "abyss_0007_blue_root_07 (3)",
+        "abyss_0007_blue_root_07 (5)",
+        "abyss_0007_blue_root_07 (7)",
+        "abyss_0007_blue_root_07 (9)",
+        "abyss_0007_blue_root_07 (11)",
+        "abyss_0007_blue_root_07 (13)",
+        "abyss_0007_blue_root_07 (15)",
+        "abyss_0007_blue_root_07 (18)",
+        "abyss_0007_blue_root_07 (20)",
+        "abyss_0007_blue_root_07 (22)",
+        "abyss_0007_blue_root_07 (24)",
+        "abyss_0007_blue_root_07 (26)",
+        "abyss_0007_blue_root_07 (16)",
+        #endregion
     ];
     
     internal static void Initialize()
@@ -41,11 +95,8 @@ internal static class Patches
     {
         if (to.name != PlasmidiaBossSceneName) return;
         
-        foreach (var name in ColoredNames)
+        foreach (var gameObject in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(obj => ColoredNames.Contains(obj.name)))
         {
-            var gameObject = GameObject.Find(name);
-            if (!gameObject) continue;
-
             AddAngelModeColorModifier(gameObject);
         }
     }
@@ -56,14 +107,19 @@ internal static class Patches
     {
         if (__instance.name != "Blue Angel" || __instance.FsmName != "Control") return;
         
-        new GameObject("Blue Angel Manager",
+        var blueAngelManager = new GameObject("Blue Angel Manager",
             typeof(AngelModeManager),
             typeof(BlueAngelArenaModifier)
         );
         
-        __instance.gameObject.AddComponent<BlueAngelFSMManager>();
         __instance.gameObject.AddComponent<BlueAngelBossModifier>();
+        __instance.gameObject.AddComponent<BlueAngelFSMManager>();
     }
+    
+    private static string[] ColoredPoolObjects = [
+      "BlueAngel Heatseeker",
+      "BlueAngel Heatseeker Storm Variant",
+    ];
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(PersonalObjectPool), nameof(PersonalObjectPool.Awake))]
@@ -73,7 +129,7 @@ internal static class Patches
         
         foreach (var pool in __instance.startupPool)
         {
-            if (ColoredNames.Contains(pool.prefab.name))
+            if (ColoredPoolObjects.Contains(pool.prefab.name))
             {
                 AddAngelModeColorModifier(pool.prefab);
             }
