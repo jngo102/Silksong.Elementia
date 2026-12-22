@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Elementia.Behaviours;
 using GlobalEnums;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -9,6 +10,7 @@ namespace Elementia;
 [RequireComponent(typeof(DamageHero))]
 [RequireComponent(typeof(EnemyDeathEffects))]
 [RequireComponent(typeof(HealthManager))]
+[RequireComponent(typeof(HeroMaggotOnDamage))]
 [RequireComponent(typeof(tk2dSprite))]
 internal class BlueAngelBossModifier : MonoBehaviour
 {
@@ -19,6 +21,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private DamageHero _damageHero;
     private EnemyDeathEffects _enemyDeathEffects;
     private HealthManager _healthManager;
+    private HeroMaggotOnDamage _maggotOnDamage;
     // private PlayMakerFSM _multiWounderFSM;
     private tk2dSprite _sprite;
     
@@ -32,6 +35,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
         _blackThreadState = gameObject.AddComponent<BlackThreadState>();
         _blackThreadState.extraSpriteRenderers = [];
         _blackThreadState.extraMeshRenderers = [];
+        _blackThreadState.singFsm = gameObject.LocateMyFSM("Control");
         ResetBlackThreadState();
         
         _damageHero = GetComponent<DamageHero>();
@@ -40,7 +44,9 @@ internal class BlueAngelBossModifier : MonoBehaviour
         _enemyDeathEffects.CorpsePrefab.AddComponent<AngelModeColorModifier>();
         
         _healthManager = GetComponent<HealthManager>();
-        _healthManager.hp = 500;
+        _healthManager.hp = 2500;
+
+        _maggotOnDamage = gameObject.AddComponent<HeroMaggotOnDamage>();
         
         // _multiWounderFSM = gameObject.AddComponent<PlayMakerFSM>();
         // _multiWounderFSM.SetFsmTemplate(AssetManager.Get<FsmTemplate>("hornet_multi_wounder"));
@@ -64,7 +70,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
                 _damageHero.damagePropertyFlags |= DamagePropertyFlags.Flame;
                 break;
             case AngelMode.Muck:
-                _damageHero.OnDamagedHero.AddListener(SetHeroMaggoted);
+                _maggotOnDamage.enabled = true;
                 break;
             case AngelMode.Void:
                 _blackThreadState.BecomeThreadedNoSing();
@@ -88,13 +94,8 @@ internal class BlueAngelBossModifier : MonoBehaviour
         _damageHero.damageDealt = 1;
         _damageHero.hazardType = HazardType.ENEMY;
         _damageHero.damagePropertyFlags = DamagePropertyFlags.None;
-        _damageHero.OnDamagedHero.RemoveListener(SetHeroMaggoted);
+        _maggotOnDamage.enabled = false;
 
         // _multiWounderFSM.enabled = false;
-    }
-
-    private void SetHeroMaggoted()
-    {
-        HeroController.instance.SetIsMaggoted(true);
     }
 }

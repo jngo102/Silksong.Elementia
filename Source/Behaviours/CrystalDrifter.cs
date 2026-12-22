@@ -1,4 +1,3 @@
-using System.Collections;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using Silksong.FsmUtil;
@@ -6,6 +5,9 @@ using UnityEngine;
 
 namespace Elementia;
 
+/// <summary>
+/// Modifies a Mnemonid to be an environmental hazard in Elementia's arena.
+/// </summary>
 public class CrystalDrifter : MonoBehaviour
 {
     private const float ShiftY = 10;

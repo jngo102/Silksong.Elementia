@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Elementia.Actions;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using Silksong.FsmUtil;
@@ -8,6 +9,9 @@ using UnityEngine;
 
 namespace Elementia;
 
+/// <summary>
+/// Modifies Plasmidia's Control <see cref="PlayMakerFSM" />
+/// </summary>
 internal class BlueAngelFSMManager : MonoBehaviour
 {
     private FsmEvent FinishedEvent => FsmEvent.Finished;
@@ -110,16 +114,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
             }
         );
         
-        FsmState castTypeState = _controlFSM.GetState("Cast Type");
+        FsmState castTypeState = _controlFSM.GetState("Cast Type")!;
         castTypeState.AddTransition(elementalEvent.Name, _checkAngelModeState.Name);
     }
     
     private void AddElementalAttack(AngelMode mode, FsmState firstState, FsmState lastState)
     {
-        var elementalEventName = mode.ToString().ToUpperInvariant();
-        var elementalEvent = new FsmEvent(elementalEventName);
-        _checkAngelModeState.AddTransition(elementalEventName, firstState.Name);
-        _checkAngelModeState.GetFirstActionOfType<CheckAngelModeAction>()?.modeEvents[mode] = elementalEvent;
+        _checkAngelModeState.GetFirstActionOfType<CheckAngelModeAction>()?.AddModeTransition(mode, firstState.Name);
         if (lastState.HasTransition(_controlFSM.GetTransition(lastState.Name, FinishedEventName)))
         {
             lastState.ChangeTransition(FinishedEventName, "Recover");    

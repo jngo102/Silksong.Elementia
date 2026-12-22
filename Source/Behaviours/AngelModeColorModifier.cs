@@ -4,27 +4,31 @@ using UnityEngine;
 
 namespace Elementia;
 
+/// <summary>
+/// Recolors this object's visuals based on the <see cref="AngelModeManager">AngelModeManager's</see> current <see cref="AngelMode" />.
+/// </summary>
 internal class AngelModeColorModifier : MonoBehaviour
 {
+    internal bool isTintedSprite;
+    internal Shader? shader;
+    
     private Renderer? _renderer;
     private SpriteRenderer? _spriteRenderer;
     
     private const string CanContrastKeyword = "CAN_CONTRAST";
     private const string CanDesaturateKeyword = "CAN_DESATURATE";
     private const string CanHueShiftKeyword =  "CAN_HUESHIFT";
-    private readonly int _canContrastID = Shader.PropertyToID("_CanContrast");
-    private readonly int _brightnessID = Shader.PropertyToID("_Brightness");
-    private readonly int _contrastID = Shader.PropertyToID("_Contrast");
-    private readonly int _canDesaturateID = Shader.PropertyToID("_CanDesaturate");
-    private readonly int _desaturationID = Shader.PropertyToID("_Desaturation");
-    private readonly int _canHueShiftID = Shader.PropertyToID("_CanHueShift");
-    private readonly int _hueShiftID = Shader.PropertyToID("_HueShift");
+    private static readonly int CanContrastID = Shader.PropertyToID("_CanContrast");
+    private static readonly int BrightnessID = Shader.PropertyToID("_Brightness");
+    private static readonly int ContrastID = Shader.PropertyToID("_Contrast");
+    private static readonly int CanDesaturateID = Shader.PropertyToID("_CanDesaturate");
+    private static readonly int DesaturationID = Shader.PropertyToID("_Desaturation");
+    private static readonly int CanHueShiftID = Shader.PropertyToID("_CanHueShift");
+    private static readonly int HueShiftID = Shader.PropertyToID("_HueShift");
 
     private AngelModeManager _angelModeManager;
     
     private MaterialPropertyBlock? _materialPropertyBlock;
-
-    private bool _isTintedSpriteRenderer;
 
     private IEnumerator Start()
     {
@@ -49,19 +53,13 @@ internal class AngelModeColorModifier : MonoBehaviour
 
         _angelModeManager.ParamsChange += OnParamsChange;
 
-        // if (_renderer is SpriteRenderer spriteRenderer)
-        // {
-        //     var normalizedColor = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, 1.0f);
-        //     if (normalizedColor != Color.white && normalizedColor != Color.black)
-        //     {
-        //         _isTintedSpriteRenderer = true;
-        //         _spriteRenderer = spriteRenderer;
-        //         Log.Info("COLORED SPRITE RENDERER: " + name + "\t\t" + new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, 1.0f));
-        //         yield break;   
-        //     }
-        // }
+        if (isTintedSprite)
+        {
+            UpdateCurrentColor();
+            yield break;
+        }
 
-        _renderer!.material.shader = AssetManager.Get<Shader>("Sprites-DefaultColorFlash");
+        _renderer!.material.shader = shader != null ? shader : AssetManager.Get<Shader>("Cherry-Sprites-HueShift");
 
         if (TryGetComponent(out tk2dSprite tk2DSprite))
         {
@@ -79,10 +77,12 @@ internal class AngelModeColorModifier : MonoBehaviour
         
         _materialPropertyBlock = new MaterialPropertyBlock();
         _renderer.GetPropertyBlock(_materialPropertyBlock);
-        _materialPropertyBlock.SetFloat(_canContrastID, 1);
-        _materialPropertyBlock.SetFloat(_canDesaturateID, 1);
-        _materialPropertyBlock.SetFloat(_canHueShiftID, 1);
+        _materialPropertyBlock.SetFloat(CanContrastID, 1);
+        _materialPropertyBlock.SetFloat(CanDesaturateID, 1);
+        _materialPropertyBlock.SetFloat(CanHueShiftID, 1);
         _renderer.SetPropertyBlock(_materialPropertyBlock);
+
+        UpdateCurrentColor();
     }
 
     private void OnParamsChange(ModeShaderParameters modeShaderParams)
@@ -106,19 +106,19 @@ internal class AngelModeColorModifier : MonoBehaviour
     {
         if (!_renderer) return;
 
-        if (_isTintedSpriteRenderer && _spriteRenderer)
+        if (isTintedSprite && _renderer is SpriteRenderer spriteRenderer)
         {
-            _spriteRenderer.color = new Color(color.r, color.g, color.b, _spriteRenderer.color.a);
-        } 
+            spriteRenderer.color = new Color(color.r, color.g, color.b, spriteRenderer.color.a);
+        }
         else
         {
             if (_materialPropertyBlock == null) return;
             
             _renderer.GetPropertyBlock(_materialPropertyBlock);
-            _materialPropertyBlock.SetFloat(_brightnessID, brightness);
-            _materialPropertyBlock.SetFloat(_contrastID, contrast);
-            _materialPropertyBlock.SetFloat(_desaturationID, desaturation);
-            _materialPropertyBlock.SetFloat(_hueShiftID, hueShift);
+            _materialPropertyBlock.SetFloat(BrightnessID, brightness);
+            _materialPropertyBlock.SetFloat(ContrastID, contrast);
+            _materialPropertyBlock.SetFloat(DesaturationID, desaturation);
+            _materialPropertyBlock.SetFloat(HueShiftID, hueShift);
             _renderer.SetPropertyBlock(_materialPropertyBlock);
         }
     }

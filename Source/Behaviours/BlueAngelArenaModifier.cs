@@ -643,8 +643,6 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             crystalDrifter?.transform.SetPosition2D(posX, posY);
             crystalDrifter?.AddComponent<CrystalDrifter>();
         }
-
-        Log.Info("CREATED DRIFTERS PARENT");
         
         AddElementalArena(AngelMode.Ice, iceParent);
     }

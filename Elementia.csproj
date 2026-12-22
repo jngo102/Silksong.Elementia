@@ -45,6 +45,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Condition="$([MSBuild]::IsOSPlatform('Linux'))" Include="Assets\elementialin" />
+    <EmbeddedResource Condition="$([MSBuild]::IsOSPlatform('OSX'))" Include="Assets\elementiaosx" />
+    <EmbeddedResource Condition="$([MSBuild]::IsOSPlatform('Windows'))" Include="Assets\elementiawin" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Remove="thunderstore/temp;thunderstore/dist" />
     <None Include="README.md" Pack="True" PackagePath="README.md" />
     <None Include="thunderstore/icon.png" Pack="True" PackagePath="icon.png" />

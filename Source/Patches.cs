@@ -1,4 +1,9 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Elementia.Behaviours;
+using GlobalEnums;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -39,15 +44,20 @@ internal static class Patches
         
         "Eye_Flare",
         "Eye_Flare2",
+        "Main Body",
+        "Main Body2",
         
         "haze2 (6)",
         "haze2 (5)",
+        "haze2 (1)",
         "haze2 (2)",
         
         "flare_back",
         "flare_front",
         "dice_shield_effects_pyramid (5)",
         "dice_shield_effects_pyramid (6)",
+        "dice_shield_effects_pyramid (7)",
+        "dice_shield_effects_pyramid (8)",
         
         "abyss_0007_blue_root_07",
         "abyss_0007_blue_root_07 (2)",
@@ -79,6 +89,24 @@ internal static class Patches
         "abyss_0007_blue_root_07 (26)",
         "abyss_0007_blue_root_07 (16)",
         #endregion
+        
+        #region Lens Grab Damage
+        "bg",
+        "bg1",
+        "bg3",
+        "bg5",
+        #endregion
+    ];
+
+    private static readonly string[] TintedSpriteNames = [
+        "haze2 (6)",
+        "haze2 (5)",
+        "haze2 (1)",
+        "haze2 (2)",
+        "bg1",
+        "bg5",
+        "dice_shield_effects_pyramid (5)",
+        "dice_shield_effects_pyramid (6)",      
     ];
     
     internal static void Initialize()
@@ -90,14 +118,29 @@ internal static class Patches
     {
         SceneManager.activeSceneChanged -= OnSceneChange;
     }
+    
+    private static Dictionary<string, Sprite> _spriteCache = new();
 
     private static void OnSceneChange(Scene from, Scene to)
     {
         if (to.name != PlasmidiaBossSceneName) return;
-        
-        foreach (var gameObject in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(obj => ColoredNames.Contains(obj.name)))
+
+        ColorSceneObjects();
+    }
+
+    private static void ColorSceneObjects()
+    {
+        foreach (var gameObject in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(obj => obj.scene == SceneManager.GetActiveScene() && ColoredNames.Contains(obj.name)))
         {
-            AddAngelModeColorModifier(gameObject);
+            var colorModifier = AddAngelModeColorModifier(gameObject);
+            if (gameObject.name.Contains("circle"))
+            {
+                colorModifier.shader = AssetManager.Get<Shader>("Sprites-Screen-HueShift");
+            }
+            else if (TintedSpriteNames.Contains(gameObject.name))
+            {
+                colorModifier.isTintedSprite = true;
+            }
         }
     }
 
@@ -136,12 +179,14 @@ internal static class Patches
         }
     }
     
-    private static void AddAngelModeColorModifier(GameObject gameObject)
+    private static AngelModeColorModifier AddAngelModeColorModifier(GameObject gameObject)
     {
-        if (!gameObject.TryGetComponent<AngelModeColorModifier>(out _))
+        if (gameObject.TryGetComponent<AngelModeColorModifier>(out var existingComponent))
         {
-            gameObject.AddComponent<AngelModeColorModifier>();   
+            return existingComponent;
         }
+        
+        return gameObject.AddComponent<AngelModeColorModifier>();
     }
     
     [HarmonyPrefix]

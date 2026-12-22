@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using GlobalSettings;
 using Silksong.AssetHelper.ManagedAssets;
 using TeamCherry.SharedUtils;
@@ -49,6 +51,7 @@ internal static class AssetManager
         ("localpoolprefabs_assets_areaabyss", "Assets/Prefabs/Enemies/Abyss Attacks/Abyss Vomit Glob.prefab"),
         
         ("shaders_assets_all", "Assets/Shaders/Sprites-DefaultColorFlash.shader"),
+        ("shaders_assets_all", "Assets/Shaders/Cherry-Sprites-HueShift.shader"),
         
         // ("fsmtemplates_assets_shared", "Assets/PlayMaker/Templates/hornet_multi_wounder.asset"),
     ];
@@ -56,6 +59,9 @@ internal static class AssetManager
     private static Dictionary<string, ManagedAsset<GameObject>> _managedGameObjectAssets = new();
     private static Dictionary<string, ManagedAsset<Shader>> _managedShaderAssets = new();
     private static Dictionary<string, ManagedAsset<FsmTemplate>> _managedFsmTemplateAssets = new();
+
+    private static Dictionary<string, Shader> _loadedShaders = new();
+    
     private static Dictionary<string, bool> _assetsLoaded = new();
 
     internal static bool IsLoaded => _assetsLoaded.Count > 0 &&  _assetsLoaded.All(pair => pair.Value);
@@ -64,7 +70,7 @@ internal static class AssetManager
     {
         foreach ((string containerName, string assetPath) in _assetList)
         {
-            string assetName = assetPath.Split('/').Last().Split('.').First();
+            string assetName = GetAssetName(assetPath);
             if (containerName.Contains("assets"))
             {
                 if (containerName.StartsWith("localpoolprefabs"))
@@ -97,9 +103,14 @@ internal static class AssetManager
         }
     }
 
+    private static string GetAssetName(string assetPath)
+    {
+        return assetPath.Split('/').Last().Split('.').First();
+    }
+
     internal static IEnumerator Load()
     {
-        yield return new WaitFrameAndPaused();
+        GameManager.instance.StartCoroutine(LoadEmbeddedAssets());
         
         foreach (var (assetName, managedAsset) in _managedGameObjectAssets)
         {
@@ -163,6 +174,25 @@ internal static class AssetManager
         });
     }
 
+    /// <summary>
+    /// Load assets embedded in the mod assembly.
+    /// </summary>
+    private static IEnumerator LoadEmbeddedAssets()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        foreach (string resourceName in assembly.GetManifestResourceNames()) {
+            using Stream? stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream == null) continue;
+
+            AssetBundleCreateRequest loadRequest = AssetBundle.LoadFromStreamAsync(stream);
+            yield return loadRequest;
+
+            AssetBundle bundle = loadRequest.assetBundle;
+            var spritesScreenHueShiftShader = bundle.LoadAsset<Shader>("Custom-Sprites-Screen-HueShift.shader");
+            _loadedShaders.Add(GetAssetName(spritesScreenHueShiftShader.name), spritesScreenHueShiftShader);
+        }
+    }
+
     private static void OnGameObjectLoadComplete(string assetName, AsyncOperationHandle<GameObject> loadedObject)
     {
         Log.Debug("Loaded asset " + assetName);
@@ -222,15 +252,25 @@ internal static class AssetManager
         } 
         else if (typeof(T) == typeof(Shader))
         {
-            if (_managedShaderAssets.TryGetValue(assetName, out var managedAsset))
+            if (_managedShaderAssets.ContainsKey(assetName))
             {
-                var handle = managedAsset.Handle;
-                if (handle.OperationException != null)
+                if (_managedShaderAssets.TryGetValue(assetName, out var managedAsset))
                 {
-                    throw handle.OperationException;
+                    var handle = managedAsset.Handle;
+                    if (handle.OperationException != null)
+                    {
+                        throw handle.OperationException;
+                    }
+
+                    return handle.Result as T;
                 }
-        
-                return handle.Result as T;   
+            }
+            else if (_loadedShaders.ContainsKey(assetName))
+            {
+                if (_loadedShaders.TryGetValue(assetName, out var loadedShader))
+                {
+                    return loadedShader as T;
+                }
             }
         }
         else if (typeof(T) == typeof(FsmTemplate))
