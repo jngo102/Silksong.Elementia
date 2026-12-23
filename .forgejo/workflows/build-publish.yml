@@ -29,7 +29,12 @@ jobs:
       # when you are ready to publish your first release, change this to 'true'
       allow-release: 'true'
       is-new-version: ${{ !fromJSON(steps.needs-release.outputs.exists || 'true') }}
-
+    strategy:
+      matrix:
+        os:
+          - linux
+          - osx
+          - win
     steps:
       - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup .NET
@@ -37,7 +42,7 @@ jobs:
         with:
           dotnet-version: 11.x
       - name: Build
-        run: dotnet build -c Release --verbosity normal
+        run: dotnet build -c Release -r ${{ matrix.os }}-x64  --verbosity normal
       - name: Pack
         run: dotnet pack -o nuget/
       - name: Get Version
@@ -49,7 +54,7 @@ jobs:
       - name: Upload thunderstore artifact
         uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
         with:
-          name: mod-bundle
+          name: mod-bundle-${{ matrix.os }}
           path: thunderstore/dist
       - name: Upload nuget artifact
         uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
