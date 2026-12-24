@@ -15,10 +15,32 @@ internal static class Patches
         "Blue Angel",
         "Dive Effect",
         
-        "Angel_eye_beam0003",
-        
         "haze2",
         "haze2 (1)",
+        
+        #region Blast
+        "flower_ring_burst (7)",
+        "streaks (1)",  
+        "dots1 (1)",
+        "dots2 (1)",
+        "flower_ring_burst (4)",
+        "flower_ring_burst (5)",
+        "ring",
+        "ring (1)",
+        #endregion
+        
+        #region Bubble
+        "soul_burst_particles (5)",
+        "flower_ring_burst_back (4)",
+        "Burst (5)",
+        "soul_burst_particles (4)",
+        "flower_ring_burst_back (3)",
+        "soul_burst_particles (3)",
+        "flower_ring_burst (3)",
+        
+        "Lifeblood Heal Effect Large Variant(Clone)",
+        "Soul Burst",
+        #endregion
         
         #region RapidShot
         "Antic",
@@ -32,6 +54,7 @@ internal static class Patches
         "dots1",
         "dots2",
         "end_particles",
+        "Angel_eye_beam0003",
         #endregion
         
         #region Lens Grab Attack
@@ -114,6 +137,25 @@ internal static class Patches
     private static Dictionary<string, string[]> ShaderToNamesMap = new() {
         ["Sprites-Default-HueShift"] = [
             "Dive Effect",
+            
+            "flower_ring_burst (7)",
+            "streaks (1)",  
+            "dots1 (1)",
+            "dots2 (1)",
+            "flower_ring_burst (4)",
+            "flower_ring_burst (5)",
+            "ring",
+            "ring (1)",
+            "Lifeblood Heal Effect Large Variant(Clone)",
+            "Soul Burst",
+            
+            "soul_burst_particles (5)",
+            "flower_ring_burst_back (4)",
+            "Burst (5)",
+            "soul_burst_particles (4)",
+            "flower_ring_burst_back (3)",
+            "soul_burst_particles (3)",
+            "flower_ring_burst (3)",
             
             "streaks",  
             "dots1",

@@ -289,13 +289,15 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         var respawnPlat = GameObject.Find("Drop Plat C");
         PlayMakerFSM platCtrlFSM = respawnPlat.LocateMyFSM("Control");
 
-        var platAEvent = new FsmEvent("PLATFORM A");
-        var platBEvent = new FsmEvent("PLATFORM B");
-        var recheckEvent = new FsmEvent("RECHECK");
-        var sinkEvent = platCtrlFSM.FsmEvents.FirstOrDefault(evt => evt.Name == "SINK");
+        var platAEvent = "PLATFORM A";
+        var platBEvent = "PLATFORM B";
+        var recheckEvent = "RECHECK";
+        var sinkEvent = "SINK";
 
         FsmBool dropANextBoolVar = platCtrlFSM.GetBoolVariable("Drop A Next");
         FsmBool keepFloatingAfterRespawnBoolVar = platCtrlFSM.GetBoolVariable("Keep Floating After Respawn");
+
+        var noneEvent = FsmEvent.GetFsmEvent(string.Empty);
         
         FsmGameObject fallingPlatObjVar = platCtrlFSM.GetGameObjectVariable("Platform Falling");
         FsmGameObject floatingPlatObjVar = platCtrlFSM.GetGameObjectVariable("Platform Floating");
@@ -331,7 +333,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         
         FsmState bubbleUpState = platCtrlFSM.GetState("Bubble Up")!;
         
-         FsmState checkNextDropPlatState = platCtrlFSM.AddState("Check Next Drop Plat State");
+         FsmState checkNextDropPlatState = platCtrlFSM.AddState("Check Next Drop Plat");
          checkNextDropPlatState.Position = new Rect(inactiveState.Position.position + Vector2.right * 800, new Vector2(inactiveState.Position.width * 1.5f, inactiveState.Position.height));
          
          checkNextDropPlatState.AddActions(
@@ -342,8 +344,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
              },
              new BoolTest {
                  boolVariable = dropANextBoolVar,
-                 isTrue = platBEvent,
-                 isFalse = platAEvent,
+                 isTrue = FsmEvent.GetFsmEvent(platBEvent),
+                 isFalse = FsmEvent.GetFsmEvent(platAEvent),
                  everyFrame = false,
              }
          );
@@ -357,12 +359,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
                  everyFrame = false,
              }
          );
-         checkNextDropPlatState.AddTransition(platAEvent.Name, setPlatAFloatingState.Name);
+         checkNextDropPlatState.AddTransition(platAEvent, setPlatAFloatingState.Name);
 
          FsmState setPlatBFloatingState = platCtrlFSM.CopyState(setPlatAFloatingState.Name, "Set Platform B Floating");
          setPlatBFloatingState.Position = new Rect(setPlatAFloatingState.Position.position + Vector2.right * 200, setPlatAFloatingState.Position.size);
          setPlatBFloatingState.GetFirstActionOfType<SetGameObject>()?.gameObject = platformBObjVar;
-         checkNextDropPlatState.AddTransition(platBEvent.Name, setPlatBFloatingState.Name);
+         checkNextDropPlatState.AddTransition(platBEvent, setPlatBFloatingState.Name);
         
         FsmState respawnPlatRiseState = platCtrlFSM.CopyState(bubbleUpState.Name, "Respawn Plat Rise");
         respawnPlatRiseState.Position = new Rect(checkNextDropPlatState.Position.position + Vector2.up * 200, splashState.Position.size);
@@ -407,22 +409,34 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         respawnPlatRiseState.RemoveTransition("PEARL COLLECTED");
         respawnPlatRiseState.AddTransition(FsmEvent.Finished.Name, setRespawnState.Name);
 
-        FsmBool heroIsRespawningBoolVar = platCtrlFSM.AddBoolVariable("Hero Is Respawning");
+        FsmBool isHeroHazardDeathBoolVar = platCtrlFSM.AddBoolVariable("Is Hero Hazard Death");
+        FsmBool isHeroHazardRespawningBoolVar = platCtrlFSM.AddBoolVariable("Is Hero Hazard Respawning");
+        FsmBool noneBoolVar = platCtrlFSM.AddBoolVariable(string.Empty);
         
         FsmState waitUntilRespawnCompleteState = platCtrlFSM.AddState("Wait Until Respawn Complete");
         waitUntilRespawnCompleteState.Position = new Rect(setRespawnState.Position.position + Vector2.up * 100, checkNextDropPlatState.Position.size);
         waitUntilRespawnCompleteState.AddActions(
-            new GetRespawningHero {
-                variable = heroIsRespawningBoolVar,
+            new GetHeroCStateEvent {
+                VariableName = nameof(HeroControllerStates.hazardDeath),
+                StoreValue = isHeroHazardDeathBoolVar,
+                TrueEvent = noneEvent,
+                FalseEvent = noneEvent,
+                EveryFrame = true,
             },
-            new BoolTest {
-                boolVariable = heroIsRespawningBoolVar,
-                isTrue = FsmEvent.Finished,
-                isFalse = recheckEvent,
-                everyFrame = false,
+            new GetHeroCStateEvent {
+                VariableName = nameof(HeroControllerStates.hazardRespawning),
+                StoreValue = isHeroHazardRespawningBoolVar,
+                TrueEvent = noneEvent,
+                FalseEvent = noneEvent,
+                EveryFrame = true,
+            },
+            new BoolNoneTrue {
+                boolVariables = [isHeroHazardDeathBoolVar, isHeroHazardRespawningBoolVar],
+                sendEvent = FsmEvent.Finished,
+                storeResult = noneBoolVar,
+                everyFrame = true,
             }
         );
-        waitUntilRespawnCompleteState.AddTransition(recheckEvent.Name, waitUntilRespawnCompleteState.Name);
         waitUntilRespawnCompleteState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
         waitUntilRespawnCompleteState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         waitUntilRespawnCompleteState.AddTransition(LavaDeathEventName, setRespawnState.Name);
@@ -457,7 +471,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             new BoolTest {
                 boolVariable = keepFloatingAfterRespawnBoolVar,
                 isTrue = FsmEvent.Finished,
-                isFalse = sinkEvent,
+                isFalse = FsmEvent.GetFsmEvent(sinkEvent),
                 everyFrame = false,
             }
         );
@@ -488,7 +502,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         sinkAnticState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
         sinkAnticState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         sinkAnticState.AddTransition(LavaDeathEventName, setRespawnState.Name);
-        checkShouldSinkState.AddTransition(sinkEvent.Name, sinkAnticState.Name);
+        checkShouldSinkState.AddTransition(sinkEvent, sinkAnticState.Name);
         
         // Identical events and transitions to "Splash" state without any of the effects or tweens 
         FsmState stayFloatingState = platCtrlFSM.CopyState("Splash", "Stay Floating");
@@ -555,8 +569,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     
     private void CancelLensGrabWhileRespawning()
     {
-        var noneEvent = new FsmEvent(string.Empty);
-        var cancelLensGrabEvent = new FsmEvent("CANCEL LENS GRAB");
+        var noneEvent = FsmEvent.GetFsmEvent(string.Empty);
+        var cancelLensGrabEvent = "CANCEL LENS GRAB";
         
         foreach (var lensGrabFsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                      .Where(fsm => fsm.name.Contains("Angel_Lense_Grab")))
@@ -587,12 +601,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
                             },
                             new BoolAnyTrue {
                                 boolVariables = [isHeroHazardDeathBoolVar, isHeroHazardRespawningBoolVar],
-                                sendEvent = cancelLensGrabEvent,
+                                sendEvent = FsmEvent.GetFsmEvent(cancelLensGrabEvent),
                                 storeResult = noneBoolVar,
                                 everyFrame = true,
                             }
                         );
-                        state.AddTransition(cancelLensGrabEvent.Name, t.ToState);
+                        state.AddTransition(cancelLensGrabEvent, t.ToState);
                     }
                 }
             }

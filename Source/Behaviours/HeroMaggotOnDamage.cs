@@ -25,12 +25,6 @@ public class HeroMaggotOnDamage : MonoBehaviour
         _damageHero.HeroDamaged -= SetHeroMaggoted;
     }
 
-    private void OnDestroy()
-    {
-        Log.Info("MAGGOTED DESTROY");
-        _damageHero.HeroDamaged -= SetHeroMaggoted;
-    }
-
     private void SetHeroMaggoted()
     {
         HeroController.instance.SetIsMaggoted(true);

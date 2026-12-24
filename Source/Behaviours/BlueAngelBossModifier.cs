@@ -9,7 +9,6 @@ namespace Elementia;
 [RequireComponent(typeof(DamageHero))]
 [RequireComponent(typeof(EnemyDeathEffects))]
 [RequireComponent(typeof(HealthManager))]
-[RequireComponent(typeof(HeroMaggotOnDamage))]
 [RequireComponent(typeof(tk2dSprite))]
 internal class BlueAngelBossModifier : MonoBehaviour
 {
@@ -31,7 +30,10 @@ internal class BlueAngelBossModifier : MonoBehaviour
         
         _sprite =  GetComponent<tk2dSprite>();
         
-        _blackThreadState = gameObject.AddComponent<BlackThreadState>();
+        if (!TryGetComponent(out _blackThreadState))
+        {
+            _blackThreadState = gameObject.AddComponent<BlackThreadState>();   
+        }
         _blackThreadState.extraSpriteRenderers = [];
         _blackThreadState.extraMeshRenderers = [];
         _blackThreadState.singFsm = gameObject.LocateMyFSM("Control");
@@ -45,7 +47,10 @@ internal class BlueAngelBossModifier : MonoBehaviour
         _healthManager = GetComponent<HealthManager>();
         _healthManager.hp = 2500;
 
-        _maggotOnDamage = gameObject.AddComponent<HeroMaggotOnDamage>();
+        if (!TryGetComponent(out _maggotOnDamage))
+        {
+            _maggotOnDamage = gameObject.AddComponent<HeroMaggotOnDamage>();   
+        }
         
         // _multiWounderFSM = gameObject.AddComponent<PlayMakerFSM>();
         // _multiWounderFSM.Fsm = new Fsm(Gameplay.HornetMultiWounderFsmTemplate.fsm);

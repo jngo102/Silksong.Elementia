@@ -35,8 +35,11 @@ internal class AngelModeManager : MonoBehaviour
     
     internal static string[] SupportedShaderNames = [
         "Custom/LavaBase",
+        "Mobile/Particles/Additive",
+        "Sprites/Cherry-Default",
         "Sprites/Default",
         "Sprites/Default-ColorFlash",
+        "Sprites/Lit",
         "Sprites/Screen",
     ];
     

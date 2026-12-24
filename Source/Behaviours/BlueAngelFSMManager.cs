@@ -35,8 +35,6 @@ internal class BlueAngelFSMManager : MonoBehaviour
         
         RemoveStuns();
         ModifyBlueAngelControlFSM();
-
-        UpdateRapidShotFSMs();
     }
 
     private void RemoveStuns()
@@ -96,15 +94,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
 
     private void BlockLensGrabWhileRespawning()
     {
-        var noneEvent = new FsmEvent("NONE");
-        var cancelLensGrabEvent = new FsmEvent("CANCEL LENS GRAB");// _controlFSM.FsmEvents.FirstOrDefault(evt => evt.Name == "END");
+        var noneEvent = FsmEvent.GetFsmEvent(string.Empty);
+        var cancelLensGrabEvent = "CANCEL LENS GRAB";
         
         FsmBool isHeroHazardDeathBoolVar = _controlFSM.AddBoolVariable("Is Hero Hazard Death");
         FsmBool isHeroHazardRespawningBoolVar = _controlFSM.AddBoolVariable("Is Hero Hazard Respawning");
         FsmBool noneBoolVar = _controlFSM.AddBoolVariable("None");
 
-        FsmString attackEventStrVar = _controlFSM.GetStringVariable("Attack Event");
-        
         FsmState setLensGrabState = _controlFSM.GetState("Set Lens Grab")!;
         setLensGrabState.InsertActions(0,
             new GetHeroCStateEvent {
@@ -123,38 +119,24 @@ internal class BlueAngelFSMManager : MonoBehaviour
             },
             new BoolAnyTrue {
                 boolVariables = [isHeroHazardDeathBoolVar, isHeroHazardRespawningBoolVar],
-                sendEvent = cancelLensGrabEvent,
+                sendEvent = FsmEvent.GetFsmEvent(cancelLensGrabEvent),
                 storeResult = noneBoolVar,
                 everyFrame = false,
             }
         );
-        setLensGrabState.AddTransition(cancelLensGrabEvent.Name, "Start Idle");
-    }
-
-    private void UpdateRapidShotFSMs()
-    {
-        foreach (var fsm in GameObject.Find("RapidShot Control").GetComponentsInChildren<PlayMakerFSM>()
-                     .Where(fsm => Regex.IsMatch(fsm.name, "RapidShot [A-Z]") && fsm.FsmName == "Control"))
-        {
-            UpdateRapidShotControlFSM(fsm);
-        }
-    }
-
-    private void UpdateRapidShotControlFSM(PlayMakerFSM rapidShotControlFSM)
-    {
-        // rapidShotControlFsm.RemoveAction("Firing", 8);
+        setLensGrabState.AddTransition(cancelLensGrabEvent, "Start Idle");
     }
 
     private void AddElementalCommon()
     {
-        var elementalEvent = new FsmEvent("ELEMENTAL");
+        var elementalEvent = "ELEMENTAL";
         
         FsmState setTelePosState = _controlFSM.GetState("Set Tele Pos")!;
 
         FsmState setElementalState = _controlFSM.CopyState("Set RapidShot", "Set Elemental");
         FsmState setTKState = _controlFSM.GetState("Set TK")!;
         setElementalState.Position = new Rect(setTKState.Position.position + Vector2.left * 200, setTKState.Position.size);
-        setElementalState.GetAction<SetStringValue>(0)?.stringValue = elementalEvent.Name;
+        setElementalState.GetAction<SetStringValue>(0)?.stringValue = elementalEvent;
 
         setElementalState.ChangeTransition(FinishedEventName, setTelePosState.Name);
         
@@ -164,13 +146,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
             
             foreach (var sendRandomEvent in choiceState?.GetActionsOfType<SendRandomEventV4>())
             {
-                sendRandomEvent.events = sendRandomEvent.events.Append(elementalEvent).ToArray();
+                sendRandomEvent.events = sendRandomEvent.events.Append(FsmEvent.GetFsmEvent(elementalEvent)).ToArray();
                 sendRandomEvent.weights = sendRandomEvent.weights.Append(1).ToArray();
                 sendRandomEvent.eventMax = sendRandomEvent.eventMax.Append(1).ToArray();
                 sendRandomEvent.missedMax = sendRandomEvent.missedMax.Append(2).ToArray();
             }
         
-            choiceState.AddTransition(elementalEvent.Name, setElementalState.Name);
+            choiceState.AddTransition(elementalEvent, setElementalState.Name);
         }
         
         _checkAngelModeState = _controlFSM.AddState("Check Angel Mode");
@@ -189,7 +171,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         );
         
         FsmState castTypeState = _controlFSM.GetState("Cast Type")!;
-        castTypeState.AddTransition(elementalEvent.Name, _checkAngelModeState.Name);
+        castTypeState.AddTransition(elementalEvent, _checkAngelModeState.Name);
     }
     
     private void AddElementalAttack(AngelMode mode, FsmState firstState, FsmState lastState)
@@ -232,7 +214,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         FsmInt summonCrystalsCountIntVar = _controlFSM.AddIntVariable("Summon Crystals Count");
         FsmInt numDriftersIntVar  = _controlFSM.AddIntVariable("Num Drifters");
         
-        var resummonEvent = new FsmEvent("RESUMMON");
+        var resummonEvent = "RESUMMON";
         
         FsmState summonResetState = _controlFSM.CopyState("Cast", "Summon Reset");
         summonResetState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-100, 300), CheckAngelModeStateRect.size);
@@ -284,13 +266,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 integer2 = numDriftersIntVar,
                 greaterThan = FinishedEvent,
                 equal = FinishedEvent,
-                lessThan = resummonEvent,
+                lessThan = FsmEvent.GetFsmEvent(resummonEvent),
                 everyFrame = false,
             }
         );
 
         summonCrystalState.AddTransition(FinishedEventName, checkSummonCountState.Name);
-        checkSummonCountState.AddTransition(resummonEvent.Name, summonCrystalState.Name);
+        checkSummonCountState.AddTransition(resummonEvent, summonCrystalState.Name);
         
         FsmState summonCrystalEndState = _controlFSM.AddState("Summon Crystals End");
         summonCrystalEndState.Position = new Rect(checkSummonCountState.Position.position + Vector2.up * 100, checkSummonCountState.Position.size);
@@ -310,36 +292,33 @@ internal class BlueAngelFSMManager : MonoBehaviour
     {
         FsmState throwBombsState = _controlFSM.CopyState("Cast", "Throw Bombs");
         throwBombsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(100, 300), CheckAngelModeStateRect.size);
+        var bombRockPrefab = AssetManager.Get<GameObject>("DF Bomb Rock");
         throwBombsState.AddActions(
-            new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get<GameObject>("DF Bomb Rock") as  GameObject,
+            new FlingObjectsFromGlobalPoolVel {
+                gameObject = bombRockPrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
-                frequency = 0.4f,
                 spawnMin = 1,
                 spawnMax = 1,
-                speedMinX = -20,
-                speedMaxX = -10,
+                speedMinX = -25,
+                speedMaxX = -15,
                 speedMinY = 10,
                 speedMaxY = 20,
                 originVariationX = 0,
                 originVariationY = 0,
-                startDelay = 0,
             },
-            new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get<GameObject>("DF Bomb Rock") as  GameObject,
+            new FlingObjectsFromGlobalPoolVel {
+                gameObject = bombRockPrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
-                frequency = 0.4f,
                 spawnMin = 1,
                 spawnMax = 1,
-                speedMinX = 10,
-                speedMaxX = 20,
+                speedMinX = 15,
+                speedMaxX = 25,
                 speedMinY = 10,
                 speedMaxY = 20,
                 originVariationX = 0,
                 originVariationY = 0,
-                startDelay = 0,
             }
         );
 
@@ -360,7 +339,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         FsmInt maxThrownBlobsIntVar =  _controlFSM.AddIntVariable("Max Thrown Blobs");
         maxThrownBlobsIntVar.Value = 4;
 
-        var rethrowEvent = new FsmEvent("RETHROW");
+        var rethrowEvent = "RETHROW";
         
         FsmState startThrowMaggotBlobsState = _controlFSM.CopyState("Cast", "Start Throw Maggot Blobs");
         startThrowMaggotBlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(300, 300), CheckAngelModeStateRect.size + Vector2.right * 50);
@@ -376,9 +355,10 @@ internal class BlueAngelFSMManager : MonoBehaviour
         
         FsmState throwMaggotBlobsState = _controlFSM.AddState("Throw Maggot Blobs");
         throwMaggotBlobsState.Position = new Rect(startThrowMaggotBlobsState.Position.position + Vector2.up * 100, startThrowMaggotBlobsState.Position.size);
+        var chefMaggotBlobPrefab = AssetManager.Get<GameObject>("Chef Maggot Blob");
         throwMaggotBlobsState.AddActions(
             new SpawnObjectFromGlobalPool {
-                gameObject = AssetManager.Get<GameObject>("Chef Maggot Blob"),
+                gameObject = chefMaggotBlobPrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 rotation = Vector3.zero,
@@ -425,7 +405,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 lateUpdate = false,
             },
             new SpawnObjectFromGlobalPool {
-                gameObject = AssetManager.Get<GameObject>("Chef Maggot Blob"),
+                gameObject = chefMaggotBlobPrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
                 rotation = Vector3.zero,
@@ -487,12 +467,12 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 integer2 = maxThrownBlobsIntVar,
                 greaterThan = FinishedEvent,
                 equal = FinishedEvent,
-                lessThan = rethrowEvent,
+                lessThan = FsmEvent.GetFsmEvent(rethrowEvent),
                 everyFrame = false,
             }
         );
         throwMaggotBlobsState.AddTransition(FinishedEventName, checkRethrowBlobsState.Name);
-        checkRethrowBlobsState.AddTransition(rethrowEvent.Name, throwMaggotBlobsState.Name);
+        checkRethrowBlobsState.AddTransition(rethrowEvent, throwMaggotBlobsState.Name);
 
         AddElementalAttack(AngelMode.Muck, startThrowMaggotBlobsState, checkRethrowBlobsState);
     }
@@ -501,12 +481,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
     {
         FsmState throwLifebloodState = _controlFSM.CopyState("Cast", "Throw Lifeblood");
         throwLifebloodState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(500, 300), CheckAngelModeStateRect.size);
+        var lifebloodProjectilePrefab = AssetManager.Get<GameObject>("Lifeblood Projectile");
         throwLifebloodState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get<GameObject>("Lifeblood Projectile"),
+                gameObject = lifebloodProjectilePrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
-                frequency = 0.15f,
+                frequency = 0.2f,
                 spawnMin = 1,
                 spawnMax = 1,
                 speedMinX = -30,
@@ -518,10 +499,10 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 startDelay = 0,
             },
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get<GameObject>("Lifeblood Projectile"),
+                gameObject = lifebloodProjectilePrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
-                frequency = 0.15f,
+                frequency = 0.2f,
                 spawnMin = 1,
                 spawnMax = 1,
                 speedMinX = 10,
@@ -541,12 +522,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
     {
         FsmState throwGlobsState = _controlFSM.CopyState("Cast", "Throw Abyss Globs");
         throwGlobsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(700, 300), CheckAngelModeStateRect.size);
+        var abyssVomitGlobPrefab =  AssetManager.Get<GameObject>("Abyss Vomit Glob");
         throwGlobsState.AddActions(
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get<GameObject>("Abyss Vomit Glob"),
+                gameObject = abyssVomitGlobPrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
-                frequency = 0.15f,
+                frequency = 0.2f,
                 spawnMin = 1,
                 spawnMax = 1,
                 speedMinX = -30,
@@ -558,10 +540,10 @@ internal class BlueAngelFSMManager : MonoBehaviour
                 startDelay = 0,
             },
             new FlingObjectsFromGlobalPoolVelTime {
-                gameObject = AssetManager.Get<GameObject>("Abyss Vomit Glob"),
+                gameObject = abyssVomitGlobPrefab,
                 spawnPoint = gameObject,
                 position = _mouthOffset,
-                frequency = 0.15f,
+                frequency = 0.2f,
                 spawnMin = 1,
                 spawnMax = 1,
                 speedMinX = 10,
@@ -596,8 +578,8 @@ internal class BlueAngelFSMManager : MonoBehaviour
         
         FsmString attackEventStrVar = _controlFSM.GetStringVariable("Attack Event");
         
-        var changeModeEvent = new FsmEvent("CHANGE MODE");
-        var endEvent = new FsmEvent("END");
+        var changeModeEvent = FsmEvent.GetFsmEvent("CHANGE MODE");
+        var endEvent = FsmEvent.GetFsmEvent("END");
 
         FsmState checkCanChangeModeState = _controlFSM.AddState("Check Can Change Mode");
         FsmState setTeleAttackState = _controlFSM.GetState("Set Tele Attack")!;
