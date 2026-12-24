@@ -29,12 +29,12 @@ jobs:
       # when you are ready to publish your first release, change this to 'true'
       allow-release: 'true'
       is-new-version: ${{ !fromJSON(steps.needs-release.outputs.exists || 'true') }}
-    strategy:
-      matrix:
-        os:
-          - linux
-          - osx
-          - win
+#    strategy:
+#      matrix:
+#        os:
+#          - linux
+#          - osx
+#          - win
     steps:
       - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup .NET
@@ -42,7 +42,8 @@ jobs:
         with:
           dotnet-version: 11.x
       - name: Build
-        run: dotnet build -c Release -r ${{ matrix.os }}-x64  --verbosity normal
+#        run: dotnet build -c Release -r ${{ matrix.os }}-x64 --self-contained true --verbosity normal
+        run: dotnet build -c Release
       - name: Pack
         run: dotnet pack -o nuget/
       - name: Get Version
@@ -83,6 +84,12 @@ jobs:
       - build
       - secret-check
     runs-on: ubuntu-latest
+#    strategy:
+#      matrix:
+#        os:
+#          - linux
+#          - osx
+#          - win
     if: |
       needs.secret-check.outputs.has-thunderstore-secret == 'true' &&
       (
@@ -113,6 +120,7 @@ jobs:
         uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
         with:
           name: mod-bundle
+#          name: mod-bundle-${{ matrix.os }}-x64
           path: thunderstore/dist
       - name: Publish to Thunderstore
         run: |-

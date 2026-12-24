@@ -29,6 +29,7 @@ internal class AngelModeManager : MonoBehaviour
 {
     internal static Type[] ValidRendererTypes = [
         typeof(MeshRenderer),
+        typeof(ParticleSystemRenderer),
         typeof(SpriteRenderer),
     ];
     

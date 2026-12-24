@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Linq;
 using UnityEngine;
@@ -13,7 +14,8 @@ internal class AngelModeColorModifier : MonoBehaviour
     internal Shader? shader;
     
     private Renderer? _renderer;
-    private SpriteRenderer? _spriteRenderer;
+
+    private ParticleSystem _particleSystem;
     
     private const string CanContrastKeyword = "CAN_CONTRAST";
     private const string CanDesaturateKeyword = "CAN_DESATURATE";
@@ -58,9 +60,19 @@ internal class AngelModeColorModifier : MonoBehaviour
             UpdateCurrentColor();
             yield break;
         }
+        
+        if (_renderer is ParticleSystemRenderer)
+        {
+            if (TryGetComponent(out ParticleSystem particleSystem))
+            {
+                _particleSystem = particleSystem;
+            }
+            UpdateCurrentColor();
+            yield break;
+        }
 
-        _renderer!.material.shader = shader != null ? shader : AssetManager.Get<Shader>("Cherry-Sprites-HueShift");
-
+        _renderer!.material.shader = shader != null ? shader : AssetManager.Get<Shader>("Sprites-Default-HueShift");
+        
         if (TryGetComponent(out tk2dSprite tk2DSprite))
         {
             tk2DSprite.EnableKeyword(CanContrastKeyword);
@@ -109,6 +121,13 @@ internal class AngelModeColorModifier : MonoBehaviour
         if (isTintedSprite && _renderer is SpriteRenderer spriteRenderer)
         {
             spriteRenderer.color = new Color(color.r, color.g, color.b, spriteRenderer.color.a);
+        }
+        else if (_particleSystem)
+        {
+            var main = _particleSystem.main;
+            main.startColor = color;
+            var colorOverLifetime = _particleSystem.colorOverLifetime;
+            colorOverLifetime.color = color;
         }
         else
         {

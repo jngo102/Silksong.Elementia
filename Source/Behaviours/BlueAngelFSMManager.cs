@@ -46,6 +46,10 @@ internal class BlueAngelFSMManager : MonoBehaviour
 
     private void ModifyBlueAngelControlFSM()
     {
+        StartCoroutine(ChangeName());
+
+        BlockLensGrabWhileRespawning();
+        
         AddElementalCommon();
         AddElectricAttacks();
         AddIceAttacks();
@@ -55,6 +59,76 @@ internal class BlueAngelFSMManager : MonoBehaviour
         AddVoidAttacks();
 
         AddModeSwitchSequence();
+    }
+
+    private IEnumerator ChangeName()
+    {
+        var backerCreditsEnabledBoolVar = _controlFSM.AddBoolVariable("Backer Credits Enabled");
+        var bossTitleStrVar = _controlFSM.AddStringVariable("Boss Title");
+
+        FsmState roarState = _controlFSM.GetState("Roar")!;
+
+        yield return new WaitUntil(() => AreaTitle.Instance);
+        
+        roarState.InsertActions(0,
+            new SetFsmString {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = AreaTitle.Instance.gameObject,
+                },
+                fsmName = "Area Title Control",
+                variableName = "Sheet Name",
+                setValue = $"Mods.{ElementiaPlugin.Id}",
+                everyFrame = false,
+            },
+            new CheckBackerCreditsSetting {
+                storeValue = backerCreditsEnabledBoolVar,
+            },
+            new ConvertBoolToString {
+                boolVariable = backerCreditsEnabledBoolVar,
+                stringVariable = bossTitleStrVar,
+                trueString = "BAY_BLUE_ANGEL_BC",
+                falseString = "BAY_BLUE_ANGEL",
+            }
+        );
+        roarState.GetFirstActionOfType<DisplayBossTitle>()?.bossTitle = bossTitleStrVar;
+    }
+
+    private void BlockLensGrabWhileRespawning()
+    {
+        var noneEvent = new FsmEvent("NONE");
+        var cancelLensGrabEvent = new FsmEvent("CANCEL LENS GRAB");// _controlFSM.FsmEvents.FirstOrDefault(evt => evt.Name == "END");
+        
+        FsmBool isHeroHazardDeathBoolVar = _controlFSM.AddBoolVariable("Is Hero Hazard Death");
+        FsmBool isHeroHazardRespawningBoolVar = _controlFSM.AddBoolVariable("Is Hero Hazard Respawning");
+        FsmBool noneBoolVar = _controlFSM.AddBoolVariable("None");
+
+        FsmString attackEventStrVar = _controlFSM.GetStringVariable("Attack Event");
+        
+        FsmState setLensGrabState = _controlFSM.GetState("Set Lens Grab")!;
+        setLensGrabState.InsertActions(0,
+            new GetHeroCStateEvent {
+                VariableName = nameof(HeroControllerStates.hazardDeath),
+                StoreValue = isHeroHazardDeathBoolVar,
+                TrueEvent = noneEvent,
+                FalseEvent = noneEvent,
+                EveryFrame = false,
+            },
+            new GetHeroCStateEvent {
+                VariableName = nameof(HeroControllerStates.hazardRespawning),
+                StoreValue = isHeroHazardRespawningBoolVar,
+                TrueEvent = noneEvent,
+                FalseEvent = noneEvent,
+                EveryFrame = false,
+            },
+            new BoolAnyTrue {
+                boolVariables = [isHeroHazardDeathBoolVar, isHeroHazardRespawningBoolVar],
+                sendEvent = cancelLensGrabEvent,
+                storeResult = noneBoolVar,
+                everyFrame = false,
+            }
+        );
+        setLensGrabState.AddTransition(cancelLensGrabEvent.Name, "Start Idle");
     }
 
     private void UpdateRapidShotFSMs()
@@ -523,7 +597,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         FsmString attackEventStrVar = _controlFSM.GetStringVariable("Attack Event");
         
         var changeModeEvent = new FsmEvent("CHANGE MODE");
-        var endEvent = FsmEvent.FindEvent("END");
+        var endEvent = new FsmEvent("END");
 
         FsmState checkCanChangeModeState = _controlFSM.AddState("Check Can Change Mode");
         FsmState setTeleAttackState = _controlFSM.GetState("Set Tele Attack")!;

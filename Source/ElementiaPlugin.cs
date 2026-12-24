@@ -1,9 +1,7 @@
 using System.Collections;
 using BepInEx;
 using HarmonyLib;
-using Silksong.AssetHelper.Core;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 
 namespace Elementia;
 
@@ -21,7 +19,7 @@ public partial class ElementiaPlugin : BaseUnityPlugin
         
         AssetManager.Initialize();
         
-        _harmony = new Harmony("org.codeberg.jngocreates.elementia");
+        _harmony = new Harmony(Id);
 
         Patches.Initialize();
         _harmony.PatchAll(typeof(Patches));

@@ -48,12 +48,11 @@ internal static class AssetManager
         ("Abyss_07", "Abyss Tendrils (3)"),
         ("Abyss_07", "Abyss Water Control"),
         ("Abyss_07", "abyss_black-water"),
+        // ("Abyss_Cocoon", "Boss Control/Boss Title"),
         ("localpoolprefabs_assets_areaabyss", "Assets/Prefabs/Enemies/Abyss Attacks/Abyss Vomit Glob.prefab"),
         
         ("shaders_assets_all", "Assets/Shaders/Sprites-DefaultColorFlash.shader"),
         ("shaders_assets_all", "Assets/Shaders/Cherry-Sprites-HueShift.shader"),
-        
-        // ("fsmtemplates_assets_shared", "Assets/PlayMaker/Templates/hornet_multi_wounder.asset"),
     ];
 
     private static Dictionary<string, ManagedAsset<GameObject>> _managedGameObjectAssets = new();
@@ -188,8 +187,11 @@ internal static class AssetManager
             yield return loadRequest;
 
             AssetBundle bundle = loadRequest.assetBundle;
-            var spritesScreenHueShiftShader = bundle.LoadAsset<Shader>("Custom-Sprites-Screen-HueShift.shader");
-            _loadedShaders.Add(GetAssetName(spritesScreenHueShiftShader.name), spritesScreenHueShiftShader);
+            foreach (var shader in bundle.LoadAllAssets<Shader>())
+            {
+                Log.Info("Loaded shader: " + shader.name);
+                _loadedShaders.Add(GetAssetName(shader.name), shader);   
+            }
         }
     }
 

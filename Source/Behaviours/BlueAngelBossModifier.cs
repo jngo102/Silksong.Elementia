@@ -1,9 +1,6 @@
-using System;
 using System.Linq;
 using Elementia.Behaviours;
 using GlobalEnums;
-using GlobalSettings;
-using HutongGames.PlayMaker;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -24,7 +21,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private EnemyDeathEffects _enemyDeathEffects;
     private HealthManager _healthManager;
     private HeroMaggotOnDamage _maggotOnDamage;
-    private PlayMakerFSM _multiWounderFSM;
+    // private PlayMakerFSM _multiWounderFSM;
     private tk2dSprite _sprite;
     
     private void Awake()
@@ -50,9 +47,9 @@ internal class BlueAngelBossModifier : MonoBehaviour
 
         _maggotOnDamage = gameObject.AddComponent<HeroMaggotOnDamage>();
         
-        _multiWounderFSM = gameObject.AddComponent<PlayMakerFSM>();
-        _multiWounderFSM.Fsm = new Fsm(Gameplay.HornetMultiWounderFsmTemplate.fsm);
-        _multiWounderFSM.Init();
+        // _multiWounderFSM = gameObject.AddComponent<PlayMakerFSM>();
+        // _multiWounderFSM.Fsm = new Fsm(Gameplay.HornetMultiWounderFsmTemplate.fsm);
+        // _multiWounderFSM.Init();
 
         _angelModeManager = FindFirstObjectByType<AngelModeManager>();
         _angelModeManager.ModeChange += ChangeMode;
@@ -67,7 +64,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
         switch (mode)
         {
             case AngelMode.Electric:
-                _multiWounderFSM.enabled = true;
+                // _multiWounderFSM.enabled = true;
                 break;
             case AngelMode.Magma:
                 _damageHero.damagePropertyFlags |= DamagePropertyFlags.Flame;
@@ -106,6 +103,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
         
         _maggotOnDamage.enabled = false;
 
-        _multiWounderFSM.enabled = false;
+        // _multiWounderFSM.enabled = false;
     }
 }

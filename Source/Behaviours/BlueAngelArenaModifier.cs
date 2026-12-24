@@ -281,6 +281,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     private void ModifyExistingArena()
     {
         SetRespawnPlatform();
+        CancelLensGrabWhileRespawning();
     }
 
     private void SetRespawnPlatform()
@@ -290,7 +291,8 @@ internal class BlueAngelArenaModifier : MonoBehaviour
 
         var platAEvent = new FsmEvent("PLATFORM A");
         var platBEvent = new FsmEvent("PLATFORM B");
-        var sinkEvent = FsmEvent.GetFsmEvent("SINK");
+        var recheckEvent = new FsmEvent("RECHECK");
+        var sinkEvent = platCtrlFSM.FsmEvents.FirstOrDefault(evt => evt.Name == "SINK");
 
         FsmBool dropANextBoolVar = platCtrlFSM.GetBoolVariable("Drop A Next");
         FsmBool keepFloatingAfterRespawnBoolVar = platCtrlFSM.GetBoolVariable("Keep Floating After Respawn");
@@ -404,22 +406,43 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         );
         respawnPlatRiseState.RemoveTransition("PEARL COLLECTED");
         respawnPlatRiseState.AddTransition(FsmEvent.Finished.Name, setRespawnState.Name);
+
+        FsmBool heroIsRespawningBoolVar = platCtrlFSM.AddBoolVariable("Hero Is Respawning");
+        
+        FsmState waitUntilRespawnCompleteState = platCtrlFSM.AddState("Wait Until Respawn Complete");
+        waitUntilRespawnCompleteState.Position = new Rect(setRespawnState.Position.position + Vector2.up * 100, checkNextDropPlatState.Position.size);
+        waitUntilRespawnCompleteState.AddActions(
+            new GetRespawningHero {
+                variable = heroIsRespawningBoolVar,
+            },
+            new BoolTest {
+                boolVariable = heroIsRespawningBoolVar,
+                isTrue = FsmEvent.Finished,
+                isFalse = recheckEvent,
+                everyFrame = false,
+            }
+        );
+        waitUntilRespawnCompleteState.AddTransition(recheckEvent.Name, waitUntilRespawnCompleteState.Name);
+        waitUntilRespawnCompleteState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        waitUntilRespawnCompleteState.AddTransition(ZapDamageEventName, setRespawnState.Name);
+        waitUntilRespawnCompleteState.AddTransition(LavaDeathEventName, setRespawnState.Name);
+        setRespawnState.AddTransition(FsmEvent.Finished.Name, waitUntilRespawnCompleteState.Name);
         
         FsmState respawnGraceWaitState = platCtrlFSM.AddState("Respawn Grace Wait");
-        respawnGraceWaitState.Position = new Rect(setRespawnState.Position.position + Vector2.up * 100, setRespawnState.Position.size);
+        respawnGraceWaitState.Position = new Rect(waitUntilRespawnCompleteState.Position.position + Vector2.up * 200, waitUntilRespawnCompleteState.Position.size);
         respawnGraceWaitState.AddActions(
             new Wait {
-                time = HazardRespawnClipDuration + 1,
+                time = 0.25f,
                 finishEvent = FsmEvent.Finished,
             }
         );
         respawnGraceWaitState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
         respawnGraceWaitState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         respawnGraceWaitState.AddTransition(LavaDeathEventName, setRespawnState.Name);
-        setRespawnState.AddTransition(FsmEvent.Finished.Name, respawnGraceWaitState.Name);
+        waitUntilRespawnCompleteState.AddTransition(FsmEvent.Finished.Name, respawnGraceWaitState.Name);
         
         FsmState checkShouldSinkState = platCtrlFSM.AddState("Check Should Sink");
-        checkShouldSinkState.Position = new Rect(respawnGraceWaitState.Position.position + Vector2.up * 100, respawnGraceWaitState.Position.size);
+        checkShouldSinkState.Position = new Rect(respawnGraceWaitState.Position.position + Vector2.up * 150, respawnGraceWaitState.Position.size);
         checkShouldSinkState.AddActions(
             new SetPosition {
                 gameObject = ptBreakOwner,
@@ -528,6 +551,52 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, AbyssDamageEventName));
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, ZapDamageEventName));
         EventRegister.SubscribeEvent(EventRegister.GetRegisterGuaranteed(respawnPlat, LavaDeathEventName));
+    }
+    
+    private void CancelLensGrabWhileRespawning()
+    {
+        var noneEvent = new FsmEvent(string.Empty);
+        var cancelLensGrabEvent = new FsmEvent("CANCEL LENS GRAB");
+        
+        foreach (var lensGrabFsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                     .Where(fsm => fsm.name.Contains("Angel_Lense_Grab")))
+        {
+            FsmBool isHeroHazardDeathBoolVar = lensGrabFsm.AddBoolVariable("Is Hero Hazard Death");
+            FsmBool isHeroHazardRespawningBoolVar = lensGrabFsm.AddBoolVariable("Is Hero Hazard Respawning");
+            FsmBool noneBoolVar = lensGrabFsm.AddBoolVariable("None"); 
+            foreach (var state in lensGrabFsm.FsmStates)
+            {
+                foreach (var t in state.Transitions)
+                {
+                    if (t.EventName == "BOSS STUNNED")
+                    {
+                        state.InsertActions(0,
+                            new GetHeroCStateEvent {
+                                VariableName = nameof(HeroControllerStates.hazardDeath),
+                                StoreValue = isHeroHazardDeathBoolVar,
+                                TrueEvent = noneEvent,
+                                FalseEvent = noneEvent,
+                                EveryFrame = true,
+                            },
+                            new GetHeroCStateEvent {
+                                VariableName = nameof(HeroControllerStates.hazardRespawning),
+                                StoreValue = isHeroHazardRespawningBoolVar,
+                                TrueEvent = noneEvent,
+                                FalseEvent = noneEvent,
+                                EveryFrame = true,
+                            },
+                            new BoolAnyTrue {
+                                boolVariables = [isHeroHazardDeathBoolVar, isHeroHazardRespawningBoolVar],
+                                sendEvent = cancelLensGrabEvent,
+                                storeResult = noneBoolVar,
+                                everyFrame = true,
+                            }
+                        );
+                        state.AddTransition(cancelLensGrabEvent.Name, t.ToState);
+                    }
+                }
+            }
+        }
     }
 
     private void AddElectricArena()

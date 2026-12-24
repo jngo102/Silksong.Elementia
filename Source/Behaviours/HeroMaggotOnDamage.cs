@@ -17,12 +17,18 @@ public class HeroMaggotOnDamage : MonoBehaviour
 
     private void OnEnable()
     {
-        _damageHero.OnDamagedHero.AddListener(SetHeroMaggoted);
+        _damageHero.HeroDamaged += SetHeroMaggoted;
     }
 
     private void OnDisable()
     {
-        _damageHero.OnDamagedHero.RemoveListener(SetHeroMaggoted);
+        _damageHero.HeroDamaged -= SetHeroMaggoted;
+    }
+
+    private void OnDestroy()
+    {
+        Log.Info("MAGGOTED DESTROY");
+        _damageHero.HeroDamaged -= SetHeroMaggoted;
     }
 
     private void SetHeroMaggoted()
