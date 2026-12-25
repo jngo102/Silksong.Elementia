@@ -62,7 +62,7 @@
     <ItemGroup>
       <Binaries Include="$(TargetPath)" LocalDir="/" PackDir="/" />
       <Binaries Include="$(TargetDir)/$(TargetName).pdb" LocalDir="/" PackDir="/" />
-      <Binaries Include="Languages/*.json" LocalDir="/Languages/" PackDir="/plugins/Languages/" />
+      <Binaries Include="Languages/*.json" LocalDir="/Languages/" PackDir="/Languages/" />
     </ItemGroup>
     <PropertyGroup>
       <ThunderstoreDir>$(ProjectDir)/thunderstore</ThunderstoreDir>
