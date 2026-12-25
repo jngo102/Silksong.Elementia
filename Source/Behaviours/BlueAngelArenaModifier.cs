@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using Silksong.FsmUtil;
@@ -211,6 +212,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         yield return new WaitUntil(() => AssetManager.IsLoaded);
 
         ModifyExistingArena();
+        PreloadRapidShots();
 
         AddElectricArena();
         AddIceArena();
@@ -280,6 +282,16 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     {
         SetRespawnPlatform();
         CancelLensGrabWhileRespawning();
+    }
+
+    private void PreloadRapidShots()
+    {
+        var rapidShotControlObj = GameObject.Find("RapidShot Control");
+        foreach (PlayMakerFSM rapidShotCtrlFSM in rapidShotControlObj.GetComponentsInChildren<PlayMakerFSM>(true).Where(fsm => 
+                     Regex.IsMatch(fsm.name, "RapidShot [A-D]") && fsm.FsmName.Contains("Control")))
+        {
+            rapidShotCtrlFSM.SendEvent("FIRE");
+        }
     }
 
     private void SetRespawnPlatform()

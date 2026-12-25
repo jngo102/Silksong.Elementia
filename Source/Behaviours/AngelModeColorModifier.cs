@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Linq;
 using UnityEngine;
@@ -32,12 +31,7 @@ internal class AngelModeColorModifier : MonoBehaviour
     
     private MaterialPropertyBlock? _materialPropertyBlock;
 
-    private void Awake()
-    {
-        GameManager.instance.StartCoroutine(Init());
-    }
-
-    private IEnumerator Init()
+    private IEnumerator Start()
     {
         yield return new WaitUntil(() =>
         {
