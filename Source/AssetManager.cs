@@ -180,6 +180,15 @@ internal static class AssetManager
     {
         var assembly = Assembly.GetExecutingAssembly();
         foreach (string resourceName in assembly.GetManifestResourceNames()) {
+            if (Application.platform == RuntimePlatform.LinuxPlayer && !resourceName.Contains("lin") ||
+                Application.platform == RuntimePlatform.OSXPlayer && !resourceName.Contains("osx") ||
+                Application.platform == RuntimePlatform.WindowsPlayer && !resourceName.Contains("win"))
+            {
+                continue;
+            }
+            
+            Log.Info("Load stream from " + resourceName);
+            
             using Stream? stream = assembly.GetManifestResourceStream(resourceName);
             if (stream == null) continue;
 
