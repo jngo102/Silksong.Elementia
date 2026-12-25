@@ -32,7 +32,12 @@ internal class AngelModeColorModifier : MonoBehaviour
     
     private MaterialPropertyBlock? _materialPropertyBlock;
 
-    private IEnumerator Start()
+    private void Awake()
+    {
+        GameManager.instance.StartCoroutine(Init());
+    }
+
+    private IEnumerator Init()
     {
         yield return new WaitUntil(() =>
         {
@@ -40,6 +45,9 @@ internal class AngelModeColorModifier : MonoBehaviour
             _angelModeManager = FindFirstObjectByType<AngelModeManager>();
             return _angelModeManager && _renderer;
         });
+        
+        _renderer = GetComponent<Renderer>();
+        _angelModeManager = FindFirstObjectByType<AngelModeManager>();
 
         if (!AngelModeManager.ValidRendererTypes.Contains(_renderer!.GetType()))
         {

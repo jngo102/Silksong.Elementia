@@ -36,7 +36,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
         }
         _blackThreadState.extraSpriteRenderers = [];
         _blackThreadState.extraMeshRenderers = [];
-        _blackThreadState.singFsm = gameObject.LocateMyFSM("Control");
+        // _blackThreadState.singFsm = gameObject.LocateMyFSM("Control");
         ResetBlackThreadState();
         
         _damageHero = GetComponent<DamageHero>();
