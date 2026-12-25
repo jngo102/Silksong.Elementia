@@ -42,7 +42,7 @@ jobs:
       - name: Upload thunderstore artifact
         uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
         with:
-          name: mod-bundle-${{ matrix.os }}
+          name: mod-bundle
           path: thunderstore/dist
       - name: Check if release needed
         id: needs-release
@@ -66,12 +66,6 @@ jobs:
       - build
       - secret-check
     runs-on: ubuntu-latest
-#    strategy:
-#      matrix:
-#        os:
-#          - linux
-#          - osx
-#          - win
     if: |
       needs.secret-check.outputs.has-thunderstore-secret == 'true' &&
       (
@@ -102,7 +96,6 @@ jobs:
         uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
         with:
           name: mod-bundle
-#          name: mod-bundle-${{ matrix.os }}-x64
           path: thunderstore/dist
       - name: Publish to Thunderstore
         run: |-
