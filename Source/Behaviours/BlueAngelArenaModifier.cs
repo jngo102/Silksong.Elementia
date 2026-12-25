@@ -181,7 +181,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
     internal GameObject DriftersParent;
     private FrostSpeedProfile _frostSpeedProfile;
 
-    private const string AbyssDamageEventName = "ABYSS DAMAGE";
+    private const string AbyssTendrilDamageEventName = "ABYSS TENDRIL DAMAGE";
     private const string LavaDeathEventName = "LAVA DEATH";
     private const string ZapDamageEventName = "ZAP DAMAGE";
     
@@ -503,7 +503,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
                 everyFrame = true,
             }
         );
-        waitUntilRespawnCompleteState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        waitUntilRespawnCompleteState.AddTransition(AbyssTendrilDamageEventName, setRespawnState.Name);
         waitUntilRespawnCompleteState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         waitUntilRespawnCompleteState.AddTransition(LavaDeathEventName, setRespawnState.Name);
         waitBufferState.AddTransition(FsmEvent.Finished.Name, waitUntilRespawnCompleteState.Name);
@@ -517,7 +517,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
                 finishEvent = FsmEvent.Finished,
             }
         );
-        respawnGraceWaitState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        respawnGraceWaitState.AddTransition(AbyssTendrilDamageEventName, setRespawnState.Name);
         respawnGraceWaitState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         respawnGraceWaitState.AddTransition(LavaDeathEventName, setRespawnState.Name);
         waitUntilRespawnCompleteState.AddTransition(FsmEvent.Finished.Name, respawnGraceWaitState.Name);
@@ -566,7 +566,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             }
         );
         sinkAnticState.AddTransition(FsmEvent.Finished.Name, splashAwayState.Name);
-        sinkAnticState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
+        sinkAnticState.AddTransition(AbyssTendrilDamageEventName, setRespawnState.Name);
         sinkAnticState.AddTransition(ZapDamageEventName, setRespawnState.Name);
         sinkAnticState.AddTransition(LavaDeathEventName, setRespawnState.Name);
         checkShouldSinkState.AddTransition(sinkEvent, sinkAnticState.Name);
@@ -582,7 +582,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             },
             stayFloatingState.Actions.Last(),
         ];
-        stayFloatingState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
+        stayFloatingState.AddTransition(AbyssTendrilDamageEventName, checkNextDropPlatState.Name);
         stayFloatingState.AddTransition(LavaDeathEventName, checkNextDropPlatState.Name);
         stayFloatingState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
         checkShouldSinkState.AddTransition(FsmEvent.Finished.Name, stayFloatingState.Name);
@@ -606,16 +606,16 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             }
         );
         
-        dropState.AddTransition(AbyssDamageEventName, breakFallingPlatState.Name);
+        dropState.AddTransition(AbyssTendrilDamageEventName, breakFallingPlatState.Name);
         dropState.AddTransition(ZapDamageEventName, breakFallingPlatState.Name);
         dropState.AddTransition(LavaDeathEventName, breakFallingPlatState.Name);
         breakFallingPlatState.ChangeTransition(FsmEvent.Finished.Name, checkNextDropPlatState.Name);
         
-        dropAnticState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
-        dropAnticAndSinkState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
-        inactiveState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
-        splashState.AddTransition(AbyssDamageEventName, setRespawnState.Name);
-        splashAwayState.AddTransition(AbyssDamageEventName, checkNextDropPlatState.Name);
+        dropAnticState.AddTransition(AbyssTendrilDamageEventName, checkNextDropPlatState.Name);
+        dropAnticAndSinkState.AddTransition(AbyssTendrilDamageEventName, checkNextDropPlatState.Name);
+        inactiveState.AddTransition(AbyssTendrilDamageEventName, checkNextDropPlatState.Name);
+        splashState.AddTransition(AbyssTendrilDamageEventName, setRespawnState.Name);
+        splashAwayState.AddTransition(AbyssTendrilDamageEventName, checkNextDropPlatState.Name);
         
         dropAnticState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
         dropAnticAndSinkState.AddTransition(ZapDamageEventName, checkNextDropPlatState.Name);
@@ -638,7 +638,7 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             },
         0);
 
-        EventRegister.GetRegisterGuaranteed(respawnPlat, AbyssDamageEventName);
+        EventRegister.GetRegisterGuaranteed(respawnPlat, AbyssTendrilDamageEventName);
         EventRegister.GetRegisterGuaranteed(respawnPlat, ZapDamageEventName);
         EventRegister.GetRegisterGuaranteed(respawnPlat, LavaDeathEventName);
     }
@@ -662,13 +662,6 @@ internal class BlueAngelArenaModifier : MonoBehaviour
                     if (t.EventName == "BOSS STUNNED")
                     {
                         state.InsertActions(0,
-                            new GetHeroCStateEvent {
-                                VariableName = nameof(HeroControllerStates.recoiling),
-                                StoreValue = isHeroRecoilingBoolVar,
-                                TrueEvent = noneEvent,
-                                FalseEvent = noneEvent,
-                                EveryFrame = true,
-                            },
                             new GetHeroCStateEvent {
                                 VariableName = nameof(HeroControllerStates.hazardDeath),
                                 StoreValue = isHeroHazardDeathBoolVar,
@@ -882,15 +875,20 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         abyssWaterCtrlObj?.transform.position = new Vector2(0, 3.627f);
 
         var abyssTendrilPrefab = AssetManager.Get<GameObject>("Abyss Tendrils (3)");
-        float minTendrilX = ArenaInfo.LeftX + 2;
-        float maxTendrilX = ArenaInfo.RightX - 2;
-        for (float tendrilX = minTendrilX; tendrilX <= maxTendrilX; tendrilX += 5)
+        float minTendrilX = ArenaInfo.LeftX - 2;
+        float maxTendrilX = ArenaInfo.RightX + 2;
+        for (float tendrilX = minTendrilX; tendrilX <= maxTendrilX; tendrilX += Random.Range(3, 5))
         {
             var abyssTendril = Instantiate(abyssTendrilPrefab, voidParent.transform);
-            abyssTendril?.transform.position = new Vector3(tendrilX, 8.877f, -0.35f);
+            abyssTendril?.transform.position = new Vector3(tendrilX, 8.877f + Random.Range(-0.5f, 0), -0.35f);
         }
-
-        Instantiate(AssetManager.Get<GameObject>("Abyss Tendril Hero Damager"), voidParent.transform);
+        
+        var abyssTendrilHeroDamager = Instantiate(AssetManager.Get<GameObject>("Abyss Tendril Hero Damager"), voidParent.transform);
+        abyssTendrilHeroDamager.LocateMyFSM("Control").AddActions("Hit",
+            new SendEventToRegister {
+                eventName = AbyssTendrilDamageEventName,
+            }
+        );
         
         AddElementalArena(AngelMode.Void, voidParent);
     }
