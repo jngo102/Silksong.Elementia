@@ -30,11 +30,6 @@ outdir = "./dist"
 source = "./temp"
 target = "/"
 
-# additional files and directories can be added to the package like this:
-# [[build.copy]]
-# source = "./CHANGELOG.md"
-# target = "/"
-
 
 [publish]
 repository = "https://thunderstore.io"
@@ -42,4 +37,4 @@ communities = [ "hollow-knight-silksong" ]
 
 [publish.categories]
 # available categories can be found at https://github.com/thunderstore-io/ecosystem-schema/blob/master/games/data/hollow-knight-silksong.yml
-hollow-knight-silksong = [ "mods" ]
+hollow-knight-silksong = [ "mods", "boss" ]
