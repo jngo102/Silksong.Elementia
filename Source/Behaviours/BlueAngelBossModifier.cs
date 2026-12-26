@@ -20,7 +20,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private EnemyDeathEffects _enemyDeathEffects;
     private HealthManager _healthManager;
     private HeroMaggotOnDamage _maggotOnDamage;
-    // private PlayMakerFSM _multiWounderFSM;
     private tk2dSprite _sprite;
     
     private void Awake()
@@ -36,7 +35,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
         }
         _blackThreadState.extraSpriteRenderers = [];
         _blackThreadState.extraMeshRenderers = [];
-        // _blackThreadState.singFsm = gameObject.LocateMyFSM("Control");
         ResetBlackThreadState();
         
         _damageHero = GetComponent<DamageHero>();
@@ -51,10 +49,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
         {
             _maggotOnDamage = gameObject.AddComponent<HeroMaggotOnDamage>();   
         }
-        
-        // _multiWounderFSM = gameObject.AddComponent<PlayMakerFSM>();
-        // _multiWounderFSM.Fsm = new Fsm(Gameplay.HornetMultiWounderFsmTemplate.fsm);
-        // _multiWounderFSM.Init();
 
         _angelModeManager = FindFirstObjectByType<AngelModeManager>();
         _angelModeManager.ModeChange += ChangeMode;
@@ -68,9 +62,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
         
         switch (mode)
         {
-            case AngelMode.Electric:
-                // _multiWounderFSM.enabled = true;
-                break;
             case AngelMode.Magma:
                 _damageHero.damagePropertyFlags |= DamagePropertyFlags.Flame;
                 break;
@@ -92,11 +83,9 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private void ResetBlackThreadState()
     {
         _blackThreadState.StopAllCoroutines();
-        // _blackThreadState.isThreaded = true;
-        // _blackThreadState.ResetThreaded();
-        // _blackThreadState.isThreaded = false;
         _audioLoopVoice.outputAudioMixerGroup = _originalAudioMixerGroup;
         _blackThreadState.SetBlackThreadAmount(0);
+        _blackThreadState.UpdateBlackThreadEffects(true);
         _sprite.DisableKeyword("BLACKTHREAD");
     }
 
@@ -107,7 +96,5 @@ internal class BlueAngelBossModifier : MonoBehaviour
         _damageHero.damagePropertyFlags = DamagePropertyFlags.None;
         
         _maggotOnDamage.enabled = false;
-
-        // _multiWounderFSM.enabled = false;
     }
 }

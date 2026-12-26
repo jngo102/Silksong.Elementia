@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Elementia.Actions;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
@@ -47,6 +46,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         StartCoroutine(ChangeName());
 
         BlockLensGrabWhileRespawning();
+        EnableSaltWaterOnBattleStart();
         
         AddElementalCommon();
         AddElectricAttacks();
@@ -125,6 +125,23 @@ internal class BlueAngelFSMManager : MonoBehaviour
             }
         );
         setLensGrabState.AddTransition(cancelLensGrabEvent, "Start Idle");
+    }
+
+    private void EnableSaltWaterOnBattleStart()
+    {
+        FsmState battleStartState = _controlFSM.GetState("Battle Start")!;
+        foreach (var saltWater in FindObjectsByType<SaltWater>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(saltWater => saltWater.transform.parent.name == "Surface Water Region Control"))
+        {
+            battleStartState.AddAction(
+                new SetSaltWaterActive {
+                    Target = new FsmOwnerDefault {
+                        ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                        gameObject = saltWater.gameObject,
+                    },
+                    Value = true,
+                }
+            );
+        }
     }
 
     private void AddElementalCommon()
