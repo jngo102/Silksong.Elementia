@@ -292,6 +292,16 @@ internal static class Patches
     }
 
     [HarmonyPostfix]
+    [HarmonyPatch(typeof(PersistentBoolItem), nameof(PersistentBoolItem.Awake))]
+    private static void CheckBeatElementia(PersistentBoolItem __instance)
+    {
+        if (__instance.SerializedItemData.ID == nameof(PlayerData.instance.defeatedBlueAngel))
+        {
+            __instance.SetValueOverride(ElementiaPlugin.Instance.SaveData.DefeatedElementia);   
+        }
+    }
+
+    [HarmonyPostfix]
     [HarmonyPatch(typeof(PlayMakerFSM), nameof(PlayMakerFSM.Awake))]
     private static void ModifyPlasmidiaFSM(PlayMakerFSM __instance)
     {

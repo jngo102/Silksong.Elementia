@@ -44,6 +44,7 @@ internal class BlueAngelBossModifier : MonoBehaviour
         
         _healthManager = GetComponent<HealthManager>();
         _healthManager.hp = 2500;
+        _healthManager.OnDeath += () => ElementiaPlugin.Instance.SaveData.DefeatedElementia = true;
 
         if (!TryGetComponent(out _maggotOnDamage))
         {
