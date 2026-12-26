@@ -31,6 +31,10 @@ outdir = "./dist"
 source = "./temp"
 target = "/"
 
+[[build.copy]]
+source = "../CHANGELOG.md"
+target = "CHANGELOG.md"
+
 
 [publish]
 repository = "https://thunderstore.io"
