@@ -16,8 +16,6 @@ namespace Elementia;
 [BepInDependency("org.silksong-modding.fsmutil")]
 public partial class ElementiaPlugin : BaseUnityPlugin, ISaveDataMod<SaveData>
 {
-    private static Harmony _harmony = null!;
-    
     internal static ElementiaPlugin Instance { get; private set; }
     
     private SaveData _saveData = new();
@@ -36,11 +34,7 @@ public partial class ElementiaPlugin : BaseUnityPlugin, ISaveDataMod<SaveData>
         Log.Init(Logger);
         
         AssetManager.Initialize();
-        
-        _harmony = new Harmony(Id);
-
-        Patches.Initialize();
-        _harmony.PatchAll(typeof(Patches));
+        PatchManager.Initialize();
     }
 
     private IEnumerator Start()
@@ -53,8 +47,6 @@ public partial class ElementiaPlugin : BaseUnityPlugin, ISaveDataMod<SaveData>
     private void OnDestroy()
     {
         AssetManager.Deinitialize();
-        
-        Patches.Deinitialize();
-        _harmony.UnpatchSelf();
+        PatchManager.Deinitialize();
     }
 }

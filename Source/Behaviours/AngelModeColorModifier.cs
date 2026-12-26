@@ -45,13 +45,13 @@ internal class AngelModeColorModifier : MonoBehaviour
 
         if (!AngelModeManager.ValidRendererTypes.Contains(_renderer!.GetType()))
         {
-            Log.Info("Renderer " + _renderer.name + " is not a valid renderer.");
+            Log.Debug("Renderer " + _renderer.name + " is not a valid renderer.");
             yield break;
         }
 
         if (!AngelModeManager.SupportedShaderNames.Contains(_renderer.material.shader.name))
         {
-            Log.Info("Shader  " + _renderer.material.shader.name + " is not a supported shader.");
+            Log.Debug("Shader  " + _renderer.material.shader.name + " is not a supported shader.");
             yield break;
         }
 

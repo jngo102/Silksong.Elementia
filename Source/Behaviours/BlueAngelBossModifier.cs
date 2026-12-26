@@ -7,7 +7,6 @@ using UnityEngine.Audio;
 namespace Elementia;
 
 [RequireComponent(typeof(DamageHero))]
-[RequireComponent(typeof(EnemyDeathEffects))]
 [RequireComponent(typeof(HealthManager))]
 [RequireComponent(typeof(tk2dSprite))]
 internal class BlueAngelBossModifier : MonoBehaviour
@@ -17,7 +16,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
     private AudioMixerGroup _originalAudioMixerGroup;
     private BlackThreadState _blackThreadState;
     private DamageHero _damageHero;
-    private EnemyDeathEffects _enemyDeathEffects;
     private HealthManager _healthManager;
     private HeroMaggotOnDamage _maggotOnDamage;
     private tk2dSprite _sprite;
@@ -38,9 +36,6 @@ internal class BlueAngelBossModifier : MonoBehaviour
         ResetBlackThreadState();
         
         _damageHero = GetComponent<DamageHero>();
-
-        _enemyDeathEffects = GetComponent<EnemyDeathEffects>();
-        _enemyDeathEffects.CorpsePrefab.AddComponent<AngelModeColorModifier>();
         
         _healthManager = GetComponent<HealthManager>();
         _healthManager.hp = 2500;

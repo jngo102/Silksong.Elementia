@@ -23,7 +23,6 @@ internal static class AssetManager
         ("Coral_29", "Boss Scene/Zap Clusters/Cluster 1/Mega Jelly Zap"),
         ("Coral_29", "Zap Grass Cluster (1)"),
         ("Coral_29", "coral_zap_mounds_shorter (2)/Zap Grass Cluster (22)/Grass L/Grass L"),
-        // ("Coral_29", "Zap Worm Lightning"),
         ("Coral_29", "Zap Hazard Parent/Zap Death Pool"),
         ("Coral_29", "Zap Hazard Parent/Zap Hazard Collider"),
         
@@ -48,7 +47,6 @@ internal static class AssetManager
         ("Abyss_07", "Abyss Tendrils (3)"),
         ("Abyss_07", "Abyss Water Control"),
         ("Abyss_07", "abyss_black-water"),
-        // ("Abyss_Cocoon", "Boss Control/Boss Title"),
         ("localpoolprefabs_assets_areaabyss", "Assets/Prefabs/Enemies/Abyss Attacks/Abyss Vomit Glob.prefab"),
         
         ("shaders_assets_all", "Assets/Shaders/Sprites-DefaultColorFlash.shader"),
@@ -187,8 +185,6 @@ internal static class AssetManager
                 continue;
             }
             
-            Log.Info("Load stream from " + resourceName);
-            
             using Stream? stream = assembly.GetManifestResourceStream(resourceName);
             if (stream == null) continue;
 
@@ -198,7 +194,6 @@ internal static class AssetManager
             AssetBundle bundle = loadRequest.assetBundle;
             foreach (var shader in bundle.LoadAllAssets<Shader>())
             {
-                Log.Info("Loaded shader: " + shader.name);
                 _loadedShaders.Add(GetAssetName(shader.name), shader);   
             }
         }
