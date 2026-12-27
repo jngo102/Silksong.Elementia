@@ -1,8 +1,8 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using BepInEx;
-using HarmonyLib;
 using Silksong.AssetHelper;
+using Silksong.AssetHelper.Core;
 using Silksong.DataManager;
 using Silksong.I18N;
 using UnityEngine;
@@ -39,9 +39,9 @@ public partial class ElementiaPlugin : BaseUnityPlugin, ISaveDataMod<SaveData>
 
     private IEnumerator Start()
     {
-        yield return new WaitUntil(() => GameManager.instance);
-
-        StartCoroutine(AssetManager.Load());
+        yield return new WaitUntil(() => AddressablesData.IsAddressablesLoaded && GameManager.instance);
+        
+        yield return AssetManager.Load();
     }
 
     private void OnDestroy()

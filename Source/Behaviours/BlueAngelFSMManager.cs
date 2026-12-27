@@ -33,7 +33,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
         yield return new WaitUntil(() => AssetManager.IsLoaded && _arenaModifier.Ready);
         
         RemoveStuns();
-        ModifyBlueAngelControlFSM();
+        ModifyControlFSM();
     }
 
     private void RemoveStuns()
@@ -41,12 +41,13 @@ internal class BlueAngelFSMManager : MonoBehaviour
         Destroy(gameObject.LocateMyFSM("Stun Control"));
     }
 
-    private void ModifyBlueAngelControlFSM()
+    private void ModifyControlFSM()
     {
         StartCoroutine(ChangeName());
 
         BlockLensGrabWhileRespawning();
         EnableSaltWaterOnBattleStart();
+        AddLavaParticles();
         
         AddElementalCommon();
         AddElectricAttacks();
@@ -144,6 +145,109 @@ internal class BlueAngelFSMManager : MonoBehaviour
         }
     }
 
+    private void AddLavaParticles()
+    {
+        #region Dive Splash
+        var ptLavaSplashObj = Instantiate(AssetManager.Get<GameObject>("Pt LavaSplash"), transform);
+        ptLavaSplashObj.transform.SetLocalPositionY(-2);
+        
+        FsmState diveState = _controlFSM.GetState("Dive")!;
+        FsmState diveSplashState = _controlFSM.GetState("Dive Splash")!;
+        
+        FsmState checkLavaDiveState = _controlFSM.AddState("Check Lava Dive");
+        checkLavaDiveState.Position = new Rect(diveState.Position.position + new Vector2(-200, 100), diveState.position.size);
+        var checkAngelModeActionDiveLava = new CheckAngelModeAction();
+        checkLavaDiveState.AddActions(
+            checkAngelModeActionDiveLava
+        );
+        checkLavaDiveState.AddTransition(FinishedEventName, diveSplashState.Name);
+
+        FsmState diveLavaState = _controlFSM.CopyState(diveSplashState.Name, "Dive Lava");
+        diveLavaState.Position = new Rect(checkLavaDiveState.Position.position + Vector2.up * 100, checkLavaDiveState.Position.size);
+        diveLavaState.GetAction<PlayAudioEvent>(6)?.audioClip.Value = AssetManager.Get<AudioClip>("lavafall_hit_lava_04");
+        // Remove Play ParticleEmitterChildren...
+        diveLavaState.RemoveAction(7);
+        // ...and replace with PlayParticleEmitter
+        diveLavaState.InsertAction(7,
+            new PlayParticleEmitter {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = ptLavaSplashObj,
+                },
+                emit = 0,
+                resetIfPlaying = false,
+            }
+        );
+        diveLavaState.ChangeTransition(FinishedEventName, "Dived Underwater");
+        checkAngelModeActionDiveLava.AddModeTransition(AngelMode.Magma, diveLavaState.Name);
+        diveState.ChangeTransition("SPLASH", checkLavaDiveState.Name);
+        #endregion
+        
+        #region Emerge Antic
+        var ptLavaAnticObj = Instantiate(AssetManager.Get<GameObject>("Pt LavaAntic"), transform);
+
+        FsmState emergeAnticState = _controlFSM.GetState("Emerge Antic")!;
+        FsmState emergeState = _controlFSM.GetState("Emerge")!;
+        
+        FsmState checkEmergeLavaState = _controlFSM.AddState("Check Emerge Lava");
+        checkEmergeLavaState.Position = new Rect(emergeAnticState.Position.position + new Vector2(-200, 100), emergeAnticState.position.size);
+        var checkAngelModeActionEmergeLava = new CheckAngelModeAction();
+        checkEmergeLavaState.AddActions(
+            checkAngelModeActionEmergeLava
+        );
+        
+        GameObject audioLoopLavaBubbleObj = Instantiate(AssetManager.Get<GameObject>("Audio Loop LavaBubble"), transform);
+        GameObject audioLoopLavaRumbleObj = Instantiate(AssetManager.Get<GameObject>("Audio Loop LavaRumble"), transform);
+        
+        FsmState emergeLavaAnticState = _controlFSM.CopyState(emergeAnticState.Name, "Emerge Lava Antic");
+        emergeLavaAnticState.Position = new Rect(checkEmergeLavaState.Position.position + Vector2.up * 100, checkEmergeLavaState.Position.size);
+        // Remove Play ParticleEmitterChildren EmergeAntic Particles...
+        emergeLavaAnticState.RemoveAction(2);
+        // ...and replace with PlayParticleEmitterInState
+        emergeLavaAnticState.InsertActions(2,
+            new PlayParticleEmitterInState {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = ptLavaAnticObj,
+                }
+            },
+            new AudioPlayInState {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = audioLoopLavaBubbleObj,
+                },
+                volume = 1,
+            },
+            new AudioPlayInState {
+                gameObject = new FsmOwnerDefault {
+                    ownerOption = OwnerDefaultOption.SpecifyGameObject,
+                    gameObject = audioLoopLavaRumbleObj,
+                },
+                volume = 1,
+            }
+        );
+        checkEmergeLavaState.AddTransition(FinishedEventName, emergeAnticState.Name);
+        checkAngelModeActionEmergeLava.AddModeTransition(AngelMode.Magma, emergeLavaAnticState.Name);
+        
+        _controlFSM.ChangeTransition("Retry Emerge X", FinishedEventName, checkEmergeLavaState.Name);
+        _controlFSM.ChangeTransition("Set Emerge Point", FinishedEventName, checkEmergeLavaState.Name);
+        
+        FsmState emergeLavaState = _controlFSM.CopyState(emergeState.Name, "Emerge Lava");
+        emergeLavaState.Position = new Rect(emergeLavaAnticState.Position.position + Vector2.up * 100, emergeLavaAnticState.Position.size);
+        emergeLavaState.GetAction<PlayAudioEvent>(1)?.audioClip.Value = AssetManager.Get<AudioClip>("enemy_death_in_lava");
+        // Remove PlayParticleEmitter Pt Drip
+        emergeLavaState.RemoveAction(11);
+        // Remove PlayParticleEmitter Pt Emerge
+        emergeLavaState.RemoveAction(10);
+        // Remove PlayParticleEmitterChildren Splash Particles
+        emergeLavaState.RemoveAction(2);
+        emergeLavaState.ChangeTransition(FinishedEventName, "Emerge End");
+        emergeLavaAnticState.ChangeTransition(FinishedEventName, emergeLavaState.Name);
+        
+        #endregion
+
+    }
+
     private void AddElementalCommon()
     {
         var elementalEvent = "ELEMENTAL";
@@ -208,6 +312,7 @@ internal class BlueAngelFSMManager : MonoBehaviour
     { 
         FsmState startZapsState = _controlFSM.CopyState("Cast", "Start Zaps");
         startZapsState.Position = new Rect(CheckAngelModeStateRect.position + new Vector2(-300, 300), CheckAngelModeStateRect.size);
+        startZapsState.GetAction<Wait>(2)?.time.Value = 2;
         startZapsState.AddActions(
             new HutongGames.PlayMaker.Actions.ActivateAllChildren {
                 gameObject = _arenaModifier.JellyZapsParent,

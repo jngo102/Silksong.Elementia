@@ -65,7 +65,8 @@ public class CheckAngelModeAction : FsmStateAction
         }
         else
         {
-            throw new InvalidKeyException($"Mode {angelModeManager.CurrentMode.ToString()} is not mapped to any FsmEvent.");
+            Elementia.Log.Warn($"Mode {angelModeManager.CurrentMode.ToString()} is not mapped to any FsmEvent.");
+            Finish();
         }   
     }
 }

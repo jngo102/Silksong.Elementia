@@ -86,7 +86,7 @@ internal class AngelModeManager : MonoBehaviour
     internal event Action<AngelMode> ModeChange;
     internal event Action<ModeShaderParameters> ParamsChange;
 
-    internal const float LerpDuration = 2;
+    internal const float LerpDuration = 1;
     private float _colorLerpDelta = 1;
 
     internal bool Lerping => _colorLerpDelta <= 1;

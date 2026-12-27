@@ -29,11 +29,17 @@ internal static class AssetManager
         ("Peak_04", "Water"),
         ("Peak_04", "Crystal Drifter"),
         
+        ("Bone_East_08_boss_beastfly", "Boss Scene Beastfly/Beastfly States/Active/Bone Flyer Giant/Audio Loop LavaBubble"),
+        ("Bone_East_08_boss_beastfly", "Boss Scene Beastfly/Beastfly States/Active/Bone Flyer Giant/Audio Loop LavaRumble"),
+        ("Bone_East_08_boss_beastfly", "Boss Scene Beastfly/Beastfly States/Active/Bone Flyer Giant/Pt LavaAntic"),
+        ("Bone_East_08_boss_beastfly", "Boss Scene Beastfly/Beastfly States/Active/Bone Flyer Giant/Pt LavaSplash"),
         ("Dock_13", "HeatPlane"),
         ("Dock_13", "Lava Box"),
         ("Dock_13", "lava haze"),
         ("Dock_13", "lava_set"),
         ("localpoolprefabs_assets_areadocks", "Assets/Prefabs/Enemies/Projectiles/DF Bomb Rock.prefab"),
+        ("sfxstatic_assets_areabone", "Assets/Audio/SFX/Props/lavafall_hit_lava_04.wav"),
+        ("sfxstatic_assets_shared", "Assets/Audio/SFX/Enemy/enemy_death_in_lava.wav"),
         
         ("localpoolprefabs_assets_areadust", "Assets/Prefabs/Hornet Enemies/Chef Maggot Blob.prefab"),
         ("Shadow_28", "Audio Swamp Water"),
@@ -53,6 +59,7 @@ internal static class AssetManager
         ("shaders_assets_all", "Assets/Shaders/Cherry-Sprites-HueShift.shader"),
     ];
 
+    private static Dictionary<string, ManagedAsset<AudioClip>> _managedAudioClipAssets = new();
     private static Dictionary<string, ManagedAsset<GameObject>> _managedGameObjectAssets = new();
     private static Dictionary<string, ManagedAsset<Shader>> _managedShaderAssets = new();
     private static Dictionary<string, ManagedAsset<FsmTemplate>> _managedFsmTemplateAssets = new();
@@ -88,6 +95,12 @@ internal static class AssetManager
                     var managedAsset = ManagedAsset<FsmTemplate>.FromNonSceneAsset(assetPath, containerName);
                     _managedFsmTemplateAssets[assetName] = managedAsset;
                 }
+                else if (containerName.StartsWith("sfxstatic"))
+                {
+                    Log.Debug($"Loading AudioClip \"{assetPath}\" from bundle \"{containerName}\"");
+                    var managedAsset = ManagedAsset<AudioClip>.FromNonSceneAsset(assetPath, containerName);
+                    _managedAudioClipAssets[assetName] = managedAsset;
+                }
                 _assetsLoaded[assetName] = false;
             }
             else
@@ -109,6 +122,11 @@ internal static class AssetManager
     {
         GameManager.instance.StartCoroutine(LoadEmbeddedAssets());
         
+        foreach (var (assetName, managedAsset) in _managedAudioClipAssets)
+        {
+            managedAsset.Load();
+            managedAsset.Handle.Completed += _ =>  _assetsLoaded[assetName] = true;
+        }
         foreach (var (assetName, managedAsset) in _managedGameObjectAssets)
         {
             managedAsset.Load();
@@ -127,6 +145,19 @@ internal static class AssetManager
         
         yield return new WaitUntil(() =>
         {
+            foreach ((string assetName, var managedAsset) in _managedAudioClipAssets)
+            {
+                if (!managedAsset.IsLoaded)
+                {
+                    return false;
+                }
+                if (managedAsset.Handle.OperationException != null)
+                {
+                    Log.Error($"Failed to load AudioClip \"{assetName}\":\t{managedAsset.Handle.OperationException}");
+                    return false;
+                }
+                Log.Debug($"Loaded asset \"{assetName}\"");
+            }
             foreach ((string assetName, var managedAsset) in _managedGameObjectAssets)
             {
                 if (!managedAsset.IsLoaded)
@@ -244,7 +275,21 @@ internal static class AssetManager
 
     internal static T Get<T>(string assetName) where T : Object
     {
-        if (typeof(T) == typeof(GameObject)) {
+        if (typeof(T) == typeof(AudioClip)) 
+        {
+            if (_managedAudioClipAssets.TryGetValue(assetName, out var managedAsset))
+            {
+                var handle = managedAsset.Handle;
+                if (handle.OperationException != null)
+                {
+                    throw handle.OperationException;
+                }
+        
+                return handle.Result as T;   
+            }            
+        } 
+        else if (typeof(T) == typeof(GameObject)) 
+        {
             if (_managedGameObjectAssets.TryGetValue(assetName, out var managedAsset))
             {
                 var handle = managedAsset.Handle;
@@ -297,6 +342,10 @@ internal static class AssetManager
 
     internal static void Deinitialize()
     {
+        foreach (var (_, managedAsset) in _managedAudioClipAssets)
+        {
+            managedAsset.Unload();
+        }
         foreach (var (_, managedAsset) in _managedGameObjectAssets)
         {
             managedAsset.Unload();

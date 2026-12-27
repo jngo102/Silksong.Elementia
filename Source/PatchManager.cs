@@ -46,13 +46,14 @@ internal static class PatchManager
     [HarmonyPatch]
     private static class BlueAngelPatches
     {
-        internal static bool PreviouslyDefeatedBlueAngel { get; private set; }
+        internal static bool PreviouslyDefeatedPlasmidia { get; private set; }
+        
         
         [HarmonyPostfix]
         [HarmonyPatch(typeof(GameManager), nameof(GameManager.SetLoadedGameData), typeof(SaveGameData), typeof(int))]
         private static void SetUpPlayerData(GameManager __instance)
         {
-            PreviouslyDefeatedBlueAngel = __instance.playerData.defeatedBlueAngel;
+            PreviouslyDefeatedPlasmidia = __instance.playerData.defeatedBlueAngel;
             __instance.playerData.defeatedBlueAngel = ElementiaPlugin.Instance.SaveData.DefeatedElementia;
         }
         
@@ -60,9 +61,14 @@ internal static class PatchManager
         [HarmonyPatch(typeof(GameManager), nameof(GameManager.SaveGame), typeof(Action<bool>))]
         private static void ResetPlayerData(GameManager __instance)
         {
-            if (ElementiaPlugin.Instance.SaveData.DefeatedElementia) return;
-            
-            __instance.playerData.defeatedBlueAngel = PreviouslyDefeatedBlueAngel;
+            if (ElementiaPlugin.Instance.SaveData.DefeatedElementia)
+            {
+                __instance.playerData.defeatedBlueAngel = true;
+            } 
+            else
+            {    
+                __instance.playerData.defeatedBlueAngel = ElementiaPlugin.Instance.SaveData.DefeatedElementia ? ElementiaPlugin.Instance.SaveData.DefeatedElementia : PreviouslyDefeatedPlasmidia;   
+            }
         }
     }
 
@@ -361,10 +367,10 @@ internal static class PatchManager
         }
         
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(EnemyDeathEffects), nameof(EnemyDeathEffects.PreInstantiate))]
+        [HarmonyPatch(typeof(EnemyDeathEffects), nameof(EnemyDeathEffects.Awake))]
         private static void ModifyBlueAngelCorpse(EnemyDeathEffects __instance)
         {
-            if (!BlueAngelPatches.PreviouslyDefeatedBlueAngel || __instance.name != "Blue Angel") return;
+            if (!BlueAngelPatches.PreviouslyDefeatedPlasmidia || __instance.name != "Blue Angel") return;
 
             GameObject instantiatedCorpse = __instance.corpseSets.Values.Last().instantiatedCorpses.First();
             AddAngelModeColorModifier(instantiatedCorpse);

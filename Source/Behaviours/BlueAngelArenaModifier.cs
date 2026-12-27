@@ -240,7 +240,12 @@ internal class BlueAngelArenaModifier : MonoBehaviour
             case AngelMode.Ice:
                 ActivateIceArena();
                 break;
+            case AngelMode.Magma:
+                ChangeSplashes(isLava: true);
+                DeactivateIceArena();
+                break;
             default:
+                ChangeSplashes(isLava: false);
                 DeactivateIceArena();
                 break;
         }
@@ -280,8 +285,31 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         GameManager.instance.sm.frostSpeed = null;
     }
 
+    private void ChangeSplashes(bool isLava)
+    {
+        foreach (var dropPlatCtrlFSM in GameObject.Find("Drop Plat Control").GetComponentsInChildren<PlayMakerFSM>()
+                     .Where(fsm => Regex.IsMatch(fsm.name, "^Drop Plat [A-E]$") && fsm.FsmName == "Control"))
+        {
+            GameObject ptSplash;
+            AudioClip splashAudio;
+            if (isLava)
+            {
+                splashAudio = AssetManager.Get<AudioClip>("enemy_death_in_lava");
+                ptSplash = dropPlatCtrlFSM.transform.Find("LavaSplash").gameObject;
+            } 
+            else
+            {
+                splashAudio = _bigSplashAudio;
+                ptSplash = dropPlatCtrlFSM.transform.Find("Pt Splash").gameObject;
+            }
+            dropPlatCtrlFSM.GetGameObjectVariable("Pt Splash").Value = ptSplash;
+            dropPlatCtrlFSM.GetFirstActionOfType<PlayAudioEvent>("Splash")?.audioClip.Value = splashAudio;
+        }
+    }
+
     private void ModifyExistingArena()
     {
+        AddPtLavaSplashToDropPlats();
         SetRespawnPlatform();
         CancelLensGrabWhileRespawning();
     }
@@ -322,6 +350,27 @@ internal class BlueAngelArenaModifier : MonoBehaviour
         playRandomAudioEvent.enabled = true;
     }
 
+    private AudioClip _bigSplashAudio;
+    
+    private void AddPtLavaSplashToDropPlats()
+    {
+        foreach (Transform child in GameObject.Find("Drop Plat Control").transform)
+        {
+            if (!Regex.IsMatch(child.name, "^Drop Plat [A-E]$")) continue;
+
+            if (!_bigSplashAudio)
+            {
+                _bigSplashAudio = child.gameObject.LocateMyFSM("Control").GetFirstActionOfType<PlayAudioEvent>("Splash")?.audioClip.Value as AudioClip;
+            }
+            
+            var lavaSplashParent = new GameObject("LavaSplash");
+            lavaSplashParent.transform.SetParent(child);
+            lavaSplashParent.transform.localPosition = Vector3.zero;
+            var ptLavaSplash = Instantiate(AssetManager.Get<GameObject>("Pt LavaSplash"), lavaSplashParent.transform);
+            ptLavaSplash.transform.SetLocalPositionY(-2);
+        }
+    }
+    
     private void SetRespawnPlatform()
     {
         var respawnPlat = GameObject.Find("Drop Plat C");
