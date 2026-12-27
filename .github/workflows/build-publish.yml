@@ -82,7 +82,7 @@ jobs:
         ) ||
         (
           github.event_name == 'workflow_dispatch' &&
-          github.even   t.inputs.force_thunderstore == 'true'
+          github.event.inputs.force_thunderstore == 'true'
         )
       )
     # Do not substitute your Thunderstore API key in this workflow! Instead, add a secret to your repository.
